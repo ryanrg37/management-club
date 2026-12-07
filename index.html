@@ -4466,6 +4466,59 @@ const fiSusp=(p,n,why)=>{p.inj=Math.max(p.inj||0,n*4);p.susp=n;news(`${p.n} est 
 {const _m=modal;modal=function(){_m();const M=S.modal;if(!M||M.type!=='live'||!M.fi)return;const F=M.fi,bd=$('ov').querySelector('.bd');if(!bd||bd.querySelector('.fistat'))return;
   bd.insertAdjacentHTML('afterbegin',`<div class="fistat mut" style="display:flex;gap:14px;flex-wrap:wrap"><span>Tirs ${F.sh[0]} – ${F.sh[1]}</span><span>Cadrés ${F.ot[0]} – ${F.ot[1]}</span>${F.red[0]+F.red[1]?`<span>Rouges ${F.red[0]} – ${F.red[1]}</span>`:''}${F.vd?`<span>Buts refusés par la VAR : ${F.vd}</span>`:''}</div>`)}}
 
+// ========== Fiche des améliorations · lot 3 (Effectif et entraînement) ==========
+// Joueur et but du mois, objectifs individuels de saison, contrôle antidopage, retard, interview
+// polémique, cours de langue, rechute, chouchou du public, joueur sifflé, jubilé, capitaine élu par
+// le vestiaire, nutritionniste, nouveau poste, anniversaire, plan de développement, geste technique.
+const fiSq=f=>S.squad.filter(p=>!p.loan&&f(p));
+const fiMoN=()=>{const d=S.cal[S.day]&&S.cal[S.day].date;return d?+String(d).slice(5,7):0};
+const dMo=m=>(/^[aeo]/.test(MOIS[m])?'d’':'de ')+MOIS[m];
+const MOIS=['','janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function fiSnap(){const o={};S.squad.forEach(p=>{const s=p.ss||ST0();o[p.id]=[s.mj,s.n,s.b]});return o}
+function fiMonth(){const m=fiMoN();if(!m)return;const F=S.fiMo||(S.fiMo={m,snap:fiSnap()});if(F.m===m)return;
+  const L=S.squad.map(p=>{const s=p.ss||ST0(),o=F.snap[p.id]||[0,0,0],mj=s.mj-o[0];return mj>0?{p,mj,avg:(s.n-o[1])/mj,b:s.b-o[2]}:null}).filter(x=>x&&x.mj>=2);
+  if(L.length){const best=[...L].sort((a,b)=>b.avg-a.avg)[0];best.p.hap=cl((best.p.hap||65)+6,0,100);best.p.jdm=(best.p.jdm||0)+1;S.pop=cl(S.pop+.5,5,100);
+    news(`Joueur du mois ${dMo(F.m)} : ${best.p.n} (note moyenne ${best.avg.toFixed(2)} sur ${best.mj} matchs).`);
+    const sc=L.filter(x=>x.b>0);if(sc.length){const g=pick(sc),how=pick(['une reprise de volée','un ciseau acrobatique','une frappe de 30 mètres en pleine lucarne','un coup franc direct','une talonnade inspirée','un slalom dans toute la défense']);g.p.hap=cl((g.p.hap||65)+3,0,100);news(`But du mois ${dMo(F.m)} : ${g.p.n} avec ${how}.`)}}
+  S.fiMo={m,snap:fiSnap()}}
+// Objectifs individuels de saison
+const OBJ={A:['b','buts',[8,12,16]],M:['pd','passes décisives',[4,6,8]],D:['cs','matchs sans encaisser',[6,9,12]],G:['cs','matchs sans encaisser',[8,11,14]]};
+function fiObjAssign(){const T=teamAvg();S.squad.forEach(p=>delete p.obj);const L=fiSq(p=>p.ovr>=T-1).sort((a,b)=>b.ovr-a.ovr).slice(0,5);
+  L.forEach(p=>{const o=OBJ[p.pos];if(!o)return;const lvl=p.ovr>=T+4?2:p.ovr>=T+1?1:0;p.obj={k:o[0],v:o[2][lvl],lab:`${o[2][lvl]} ${o[1]}`}});
+  if(L.length)news(`Objectifs individuels fixés pour la saison : ${L.filter(p=>p.obj).map(p=>`${p.n} (${p.obj.lab})`).join(', ')}.`)}
+function fiObjEval(){const ok=[],ko=[];S.squad.forEach(p=>{if(!p.obj)return;const v=(p.ss||ST0())[p.obj.k]||0;if(v>=p.obj.v){ok.push(p.n);p.hap=cl((p.hap||65)+10,0,100);p.prog=(p.prog||0)+.5}else{ko.push(p.n);p.hap=cl((p.hap||65)-5,0,100)}p.objPrev={...p.obj,r:v};delete p.obj});
+  if(ok.length)news(`Objectifs individuels atteints : ${ok.join(', ')}. Primes versées et moral au beau fixe.`);if(ko.length)news(`Objectifs individuels manqués : ${ko.join(', ')}.`);
+  if(ok.length)pay(ok.length*rnd(Math.max(20e3,ME().s*2e3)),'Divers')}
+{const _w=weekClose;weekClose=function(){_w();try{fiMonth()}catch(e){}}}
+{const _e=endSeason;endSeason=function(){try{fiObjEval()}catch(e){}_e()}}
+{const _n=newSeason;newSeason=function(){_n();if(S.over||(S.modal&&S.modal.type==='fired'))return;S.fiMo=null;try{fiObjAssign()}catch(e){}}}
+// Événements de vestiaire
+const fiStar=()=>fiSq(p=>p.ovr>=teamAvg());
+evF('fidop',1,()=>S.squad.length>14,()=>{const p=pick(fiSq(()=>1));return {t:'Contrôle antidopage positif',txt:`${p.n} a été contrôlé positif après le dernier match. Il jure avoir pris un médicament prescrit contre un rhume. La commission de discipline envisage une longue suspension.`,pid:p.id,o:[['Payer des avocats pour le défendre (150 000 €)',{cost:150e3,fx:'dopDef'}],['Accepter la sanction',{inj:56,pop:-2,mor:-3}]]}});
+FX.dopDef=M=>{const p=byId(S.squad,M.pid);if(!p)return;if(Math.random()<.55)news(`Bonne nouvelle : ${p.n} est blanchi, la commission reconnaît une erreur de bonne foi.`);else{p.inj=Math.max(p.inj||0,28);news(`Malgré ses avocats, ${p.n} écope de 4 semaines de suspension.`)}};
+evF('firtd',3,()=>S.squad.length>14,()=>{const p=pick(fiSq(p=>p.age<=27));return {t:'Retard à l’entraînement',txt:`${p.n} est arrivé avec une heure de retard à l’entraînement, pour la troisième fois ce mois-ci. Le staff attend votre décision.`,pid:p.id,o:[['Amende de 20 000 €',{cash:20e3,hap:-8,mor:2}],['Le mettre sur le banc au prochain match',{hap:-12,mor:3}],['Fermer les yeux',{mor:-3,hap:3}]]}});
+evF('fiitw',2,()=>fiStar().length>0,()=>{const p=pick(fiStar());return {t:'Interview polémique',txt:`Dans une interview, ${p.n} critique ouvertement le jeu de l’équipe et laisse entendre qu’il mérite mieux. Les journalistes attendent votre réaction.`,pid:p.id,o:[['Le sanctionner publiquement',{hap:-12,mor:3,pop:1}],['Le recadrer en privé',{hap:-3,mor:1}],['Lui donner raison',{hap:8,mor:-5}]]}});
+evF('filang',2,()=>S.squad.some(p=>!p.loan&&!p.lang&&p.age<=25),()=>{const p=pick(fiSq(p=>!p.lang&&p.age<=25));return {t:'Cours de langue',txt:`${p.n} a du mal à communiquer avec ses coéquipiers et se sent isolé. Le staff propose de lui payer des cours de langue intensifs.`,pid:p.id,o:[['Payer les cours (15 000 €)',{cost:15e3,hap:8,mor:1,fx:'lang'}],['Il apprendra sur le tas',{hap:-6}]]}});
+FX.lang=M=>{const p=byId(S.squad,M.pid);if(p){p.lang=1;p.prog=(p.prog||0)+.3}};
+evF('firech',3,()=>S.squad.some(p=>p.inj>3),()=>{const p=pick(S.squad.filter(p=>p.inj>3));return {t:'Rechute à l’entraînement',txt:`${p.n}, qui revenait de blessure, ressent à nouveau une douleur. Le médecin conseille du repos, le joueur veut forcer pour rejouer vite.`,pid:p.id,o:[['Repos prolongé (sécurité)',{fx:'rechRest',hap:-3}],['Le laisser forcer',{fx:'rechForce',hap:5}]]}});
+FX.rechRest=M=>{const p=byId(S.squad,M.pid);if(p)p.inj+=10};
+FX.rechForce=M=>{const p=byId(S.squad,M.pid);if(!p)return;if(Math.random()<.4){p.inj+=30;news(`Rechute grave pour ${p.n} : un mois d’absence de plus.`)}else{p.inj=Math.max(1,Math.round(p.inj/2));news(`${p.n} récupère plus vite que prévu.`)}};
+evF('fichou',2,()=>S.squad.some(p=>!p.loan&&p.age<=23&&p.ovr>=teamAvg()-2),()=>{const p=pick(fiSq(p=>p.age<=23&&p.ovr>=teamAvg()-2));return {t:'Chouchou du public',txt:`Les supporters ont adopté ${p.n} : son nom est scandé à chaque match et son maillot s’arrache à la boutique.`,pid:p.id,o:[['Mettre son visage sur la campagne d’abonnement',{hap:10,pop:2,cashin:60e3}],['Le protéger de la pression',{hap:4,mor:2}]]}});
+evF('fisif',2,()=>S.squad.some(p=>!p.loan&&(p.hap||65)<55),()=>{const p=pick(fiSq(p=>(p.hap||65)<55));return {t:'Joueur sifflé',txt:`${p.n} a été copieusement sifflé par son propre public lors du dernier match. Il est touché et son entourage parle d’un départ.`,pid:p.id,o:[['Le défendre publiquement',{hap:14,mood:-4}],['Le mettre au repos quelques matchs',{hap:-4,mor:1,inj:7}],['Laisser faire',{hap:-8}]]}});
+evF('fijub',2,()=>S.squad.some(p=>!p.loan&&p.age>=33),()=>{const p=pick(fiSq(p=>p.age>=33));const g=rnd(Math.max(80e3,S.pop*6e3));return {t:'Jubilé',txt:`${p.n} (${p.age} ans) approche de la fin de sa carrière. Les anciens du club proposent d’organiser un match jubilé en son honneur.`,pid:p.id,o:[[`Organiser le jubilé (recette ≈ ${eur(g)})`,{cashin:g,pop:2,mood:5,hap:15,fr:-3}],['Pas cette saison',{hap:-6}]]}});
+evF('ficapv',2,()=>S.squad.length>14,()=>{const v=VST(),L=fiSq(p=>p.id!==v.capt&&p.age>=24).sort((a,b)=>lead(b)-lead(a));if(!L.length)return null;const p=L[0],c=S.squad.find(x=>x.id===v.capt);return {t:'Le vestiaire vote pour son capitaine',txt:`Les joueurs ont organisé un vote secret : ${p.n} arrive en tête${c?`, devant le capitaine actuel ${c.n}`:''}. Ils vous demandent de respecter leur choix.`,pid:p.id,o:[['Donner le brassard à l’élu',{capt:1,mor:4,harm:5}],['Garder le capitaine actuel',{mor:-4,harm:-6,hap:-6}]]}});
+evF('finut',2,()=>!S.fiNutri,()=>({t:'Nutritionniste',txt:'Le préparateur physique propose d’embaucher un nutritionniste à temps plein : menus personnalisés, suivi du poids et meilleure récupération.',o:[['L’embaucher (90 000 €)',{cost:90e3,fr:8,mor:2,fx:'nutri'}],['Pas pour l’instant',{}]]}));
+FX.nutri=()=>{S.fiNutri=1;news('Le nutritionniste rejoint le staff : récupération améliorée pour tout l’effectif.')};
+const PSW={D:'M',M:'A',A:'M'};
+evF('fipos',2,()=>S.squad.some(p=>!p.loan&&p.age<=24&&PSW[p.pos]),()=>{const p=pick(fiSq(p=>p.age<=24&&PSW[p.pos]));return {t:'Nouveau poste ?',txt:`À l’entraînement, l’entraîneur a testé ${p.n} au poste de ${POSN[PSW[p.pos]].toLowerCase()} et il a impressionné. Faut-il le repositionner ?`,pid:p.id,np:PSW[p.pos],o:[[`Le repositionner (${POSN[PSW[p.pos]].toLowerCase()})`,{hap:6,fx:'pos'}],['Le garder à son poste',{}]]}});
+FX.pos=M=>{const p=byId(S.squad,M.pid);if(p){p.pos=M.np;p.pot=Math.min(95,p.pot+1);delete p.num}};
+evF('fiann',2,()=>S.squad.length>0,()=>{const p=pick(fiSq(()=>1));return {t:'Anniversaire',txt:`C’est l’anniversaire de ${p.n} ! Les joueurs proposent une petite fête au centre d’entraînement.`,pid:p.id,o:[['Offrir le gâteau et une soirée (8 000 €)',{cost:8e3,hap:6,mor:2}],['Juste un message du président',{hap:1}]]}});
+evF('fipdv',2,()=>S.squad.some(p=>!p.loan&&p.age<=21&&p.pot-p.ovr>=8),()=>{const p=pick(fiSq(p=>p.age<=21&&p.pot-p.ovr>=8));return {t:'Plan de développement',txt:`Le directeur technique propose un plan de développement individuel pour ${p.n} (${p.age} ans, ${stars(p)}) : séances spécifiques, vidéo et suivi mental.`,pid:p.id,o:[['Financer le plan (60 000 €)',{cost:60e3,hap:6,fx:'pdv'}],['Pas besoin',{}]]}});
+FX.pdv=M=>{const p=byId(S.squad,M.pid);if(p){p.prog=(p.prog||0)+1.5;grow(p,0);news(`${p.n} progresse grâce à son plan de développement.`)}};
+evF('figes',2,()=>fiStar().length>0,()=>{const p=pick(fiSq(p=>p.pos!=='G'));const g=pick(['la roulette','le coup du sombrero','la frappe enveloppée','le tir en pivot','le contrôle orienté','la passe aveugle']);return {t:'Geste technique',txt:`${p.n} travaille ${g} après chaque séance. L’entraîneur voudrait qu’il reste concentré sur les bases.`,pid:p.id,g,o:[['Le laisser travailler son geste',{hap:6,fx:'geste'}],['Priorité aux bases',{hap:-3,mor:1}]]}});
+FX.geste=M=>{const p=byId(S.squad,M.pid);if(!p)return;if(Math.random()<.5){p.ovr=Math.min(p.pot,p.ovr+1);news(`${p.n} maîtrise désormais ${M.g} et gagne en efficacité.`)}};
+// Nutritionniste : meilleure récupération
+{const _d=daily;daily=function(){_d.apply(this,arguments);if(S.fiNutri)S.team.fr=cl(S.team.fr+.6,0,100)}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
