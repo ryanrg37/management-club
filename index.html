@@ -351,7 +351,7 @@ const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0,useGrouping:'always'});
 const num=n=>nf.format(Math.round(n));
 const eur=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e6)return s+(a/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€';if(a>=1e4)return s+nf.format(a/1e3)+' k€';return s+nf.format(a)+' €'};
 const eur2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -6574,6 +6574,21 @@ const mkHowP=t=>`<details class="mkhow"><summary>ℹ️ Comment ça marche ?</su
   else if(['buy','short','search','plan','libres'].includes(mv))h=h.replace('</nav>','</nav><div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="sm pri" data-a="mkview" data-v="cards">▦ Revenir aux cartes</button></div>');
   }catch(e){console.error(e)}return h}}
 {const _a=act;act=function(a,v,b){if(a==='mkpos'){mkPos=v||'';render();return}if(a==='mksort'){mkSort=v;render();return}if(a==='mkbud'){mkBud=!mkBud;lsS('pdc-mkbud',mkBud?'1':'0');render();return}if(a==='mkview'){mkView=v;lsS('pdc-mkview',v);render();return}return _a.apply(this,arguments)}}
+// ========== Grands nombres lisibles dans les champs de saisie (1 700 000 au lieu de 1700000) ==========
+// Les champs numériques entiers passent en texte formaté avec des espaces ; leur .value renvoie toujours le nombre brut.
+{const NV=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ const raw=s=>{s=String(s??'');const neg=/^\s*[-−]/.test(s),d=s.replace(/[^\d]/g,'');return d?(neg?'-':'')+d:(neg?'-':'')};
+ const fmt=s=>{const r=raw(s);if(r===''||r==='-')return r;return (r[0]==='-'?'-':'')+r.replace('-','').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+ const conv=el=>{const st=el.getAttribute('step');if(st&&st!=='any'&&!Number.isInteger(+st))return;if(st==='any')return;const v=NV.get.call(el);
+  el.dataset.fmt='1';el.type='text';el.inputMode='numeric';el.autocomplete='off';
+  Object.defineProperty(el,'value',{configurable:true,get(){return raw(NV.get.call(this))},set(x){NV.set.call(this,fmt(x))}});NV.set.call(el,fmt(v))};
+ const scan=r=>{(r.querySelectorAll?r:document).querySelectorAll('input[type=number]:not([data-fmt])').forEach(conv)};
+ document.addEventListener('input',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.fmt)return;const s=NV.get.call(el),c=el.selectionStart??s.length,nd=s.slice(0,c).replace(/[^\d]/g,'').length,f=fmt(s);
+  if(f!==s){NV.set.call(el,f);let i=0,k=0;while(i<f.length&&k<nd){if(/\d/.test(f[i]))k++;i++}try{el.setSelectionRange(i,i)}catch(x){}}},true);
+ document.addEventListener('keydown',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.fmt||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+  const st=+(el.getAttribute('step')||1)||1,mn=el.hasAttribute('min')?+el.getAttribute('min'):-Infinity,mx=el.hasAttribute('max')?+el.getAttribute('max'):Infinity;
+  const n=Math.min(mx,Math.max(mn,(+el.value||0)+(e.key==='ArrowUp'?st:-st)));el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))},true);
+ new MutationObserver(()=>scan(document)).observe(document.documentElement,{childList:true,subtree:true});scan(document)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
