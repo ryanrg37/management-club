@@ -423,7 +423,19 @@ const MED=[0,10,20,30,60,120], MUPG=[0,0,80e3,150e3,300e3,500e3];
 const CATR=[null,{seats:200,lux:350,media:10,vip:0},{seats:1500,lux:800,media:20,vip:50},{seats:4500,lux:1200,media:30,vip:75},{seats:8000,lux:1400,media:60,vip:100}];
 const BUPG=[0,0,150e3,350e3,700e3,1.2e6], AUPG=[0,0,500e3,1.2e6,2.5e6,5e6], ACOST=[0,4000,9000,16000,26000,40000];
 const PRODS=[{k:'biere',n:'Bière pression',c:1.1,ref:5,p:.42,lv:1},{k:'soda',n:'Soda',c:.6,ref:3.5,p:.3,lv:1},{k:'eau',n:"Bouteille d'eau",c:.3,ref:2,p:.22,lv:1},{k:'cafe',n:'Café',c:.25,ref:2,p:.18,lv:1},{k:'hotdog',n:'Hot-dog',c:1.2,ref:5,p:.26,lv:2},{k:'frites',n:'Barquette de frites',c:.8,ref:4,p:.28,lv:2},{k:'merguez',n:'Sandwich merguez',c:1.7,ref:6.5,p:.22,lv:3},{k:'crepe',n:'Crêpe au sucre',c:.5,ref:3.5,p:.14,lv:3},{k:'vin',n:'Vin chaud',c:.9,ref:4,p:.12,lv:4},{k:'burger',n:'Burger maison',c:3.2,ref:11,p:.15,lv:4},{k:'craft',n:'Bière artisanale locale',c:2.2,ref:7.5,p:.16,lv:5},{k:'plateau',n:'Planche apéro à partager',c:4.5,ref:16,p:.06,lv:5}];
-const SLOTS=[{k:'maillot',n:'Maillot (poitrine)',max:1,base:16000},{k:'manche',n:'Manche du maillot',max:1,base:5000},{k:'panneau',n:'Panneaux LED bord terrain',max:4,base:2200},{k:'naming',n:'Nom du stade (naming)',max:1,base:14000}];
+const SLOTS=[{k:'maillot',n:'Maillot (poitrine)',max:1,f:1},{k:'dos',n:'Dos du maillot',max:1,f:.3},{k:'manche',n:'Manche du maillot',max:1,f:.25},{k:'short',n:'Short',max:1,f:.12},{k:'entrain',n:'Tenue d’entraînement',max:1,f:.2},{k:'naming',n:'Nom du stade (naming)',max:1,f:.4},{k:'officiel',n:'Partenaires officiels',max:6,f:.08},{k:'panneau',n:'Panneaux LED bord terrain',max:4,f:.04}];
+// sponsors : montants annuels calés sur les contrats réels (maillot : ~70 M€ pour un géant anglais, 2 à 5 M€ pour un club moyen de Ligue 1, 0,3 à 1 M€ en Ligue 2, 0,1 à 0,3 M€ en National)
+const SPN2=['Groupe Arvel','Banque Méridia','Assurances Horizon','Transports Delmas','Télécom Nova','Énergie Azur','Mutuelle Cardinal','Hypermarchés Ventoux','Autos Lambert','Crédit des Régions','Laboratoires Orys','Voyages Cap Sud'];
+const SPN3=['Aerion Airways','Nexacom','Volteo Motors','Sterling Bank','Orbis Telecom','Kairo Tech','Helios Energy','Qadim Holdings','Zenkai Electronics','Lumen Pay','Solara Tourism','Vantis Cloud'];
+const SPCO={ENG:1.4,GER:1.25,ESP:1.15,ITA:1,FRA:1,TUR:.9,NED:.85,POR:.85,BEL:.75};
+function sponRef(){const C=ME(),s=C.s||lgMean(C.c,C.d),v=Math.max([1e6,6e5,2.5e5][C.d]||2.5e5,1.6e6*Math.exp(.19*(s-65))*([1,.8,.6][C.d]||.6));return v*(SPCO[CO[C.c].k]||.55)*(.7+.6*S.pop/100)*(S.alloc&&allocOf(S.alloc,S.me)?1.15:1)}
+const sRnd=x=>{const q=Math.pow(10,Math.max(3,Math.floor(Math.log10(Math.max(x,1)))-1));return Math.max(1e3,Math.round(x/q)*q)};
+const sponYrs=a=>a<1e5?1:a<1e6?RI(1,2):a<1e7?RI(2,3):RI(3,5);
+const sponName=(k,a)=>a<3e5?pick(SPN):a<5e6?pick(SPN2):pick(SPN3);
+const sponCl=s=>{const d=ME().d,sd=s.d==null?d:s.d;return d>sd?.7:d<sd?1.2:1};
+const sponWk=s=>Math.round(s.amt*sponCl(s)/52);
+const sponTot=()=>S.spon.active.reduce((a,s)=>a+Math.round(s.amt*sponCl(s)),0);
+const yrsL=n=>n+(n>1?' saisons':' saison');
 const ROLES=[{k:'coach',n:'Entraîneur principal',w:'Force en match, efficacité des séances tactiques'},{k:'adj',n:'Entraîneur adjoint',w:'Progression des joueurs à l’entraînement'},{k:'prep',n:'Préparateur physique',w:'Fatigue et risque de blessure'},{k:'gk',n:'Entraîneur des gardiens',w:'Progression des gardiens'},{k:'scout',n:'Recruteur',w:'Niveau des joueurs proposés, précision du potentiel'},{k:'dirf',n:'Directeur du centre de formation',w:'Potentiel des jeunes formés'}];
 const POSN={G:'Gardien',D:'Défenseur',M:'Milieu',A:'Attaquant'}, PORD={G:0,D:1,M:2,A:3};
 const SESS={
@@ -800,7 +812,7 @@ function simDay(i){
     if(e.t==='PO')for(const key in S.po||{}){const B=S.po[key],x=poFix(B,e.s);if(!x)continue;B.rounds[B.ri].ties.forEach(t=>{if(t.m[x.li])return;const single=x.rd.legs===1,h=single||x.li===1?t.b:t.a,a=h===t.a?t.b:t.a,[gh,ga]=simG(h,a,!!x.rd.n);t.m[x.li]={h,gh,ga}});if(x.li===x.rd.legs-1)poResolve(B)}
   }}
 function weekClose(){
-  addW('rec','Sponsors',S.spon.active.reduce((a,s)=>a+s.amt,0));addW('rec','Droits TV',tvWeek());if(S.para)addW('rec','Parachute TV',S.para);
+  addW('rec','Sponsors',S.spon.active.reduce((a,s)=>a+sponWk(s),0));addW('rec','Droits TV',tvWeek());if(S.para)addW('rec','Parachute TV',S.para);
   addW('dep','Salaires joueurs',S.squad.reduce((a,p)=>a+psal(p),0)+S.acad.y.reduce((a,p)=>a+(p.stag?1200:250),0)+S.out.reduce((a,o)=>a+Math.round(psal(o.p)*(1-o.share)),0));trWeek();addW('dep','Salaires staff',Object.values(S.staff).reduce((a,s)=>a+s.sal,0));
   addW('dep','Entretien stade',upkeep());venWeek();addW('dep','Centre d’entraînement',tcUpkeep());S.team.mor=cl(S.team.mor+.4*(tcL('vie')-2),0,100);
   {const C=ME(),wp=S.wk.dep['Salaires joueurs']||0,ws=S.wk.dep['Salaires staff']||0;addW('dep','Charges sociales',Math.round((wp+ws)*.25));
@@ -808,7 +820,6 @@ function weekClose(){
   for(const g of ['rec','dep']){const F=S.fy[g==='rec'?'rev':'dep'];for(const k in S.wk[g])F[k]=(F[k]||0)+S.wk[g][k]}
   const rec=S.wk.rec,dep=S.wk.dep,net=Object.values(rec).reduce((a,b)=>a+b,0)-Object.values(dep).reduce((a,b)=>a+b,0);
   S.money+=net-(S.wk.imm||0);S.ledger.unshift({w:`Sem. du ${fdate(S.cal[S.day-6].date,{day:'numeric',month:'short'})}`,rec,dep,net,home:!!S.wk.home});S.ledger=S.ledger.slice(0,40);S.wk={rec:{},dep:{}};
-  S.spon.active.forEach(s=>s.left--);S.spon.active.filter(s=>s.left<=0).forEach(s=>news(`Fin du contrat de sponsoring avec ${s.name}.`));S.spon.active=S.spon.active.filter(s=>s.left>0);
   S.spon.offers.forEach(o=>o.exp--);S.spon.offers=S.spon.offers.filter(o=>o.exp>0);
   S.hist.push(S.money);S.hist=S.hist.slice(-80)}
 function advance(){
@@ -927,7 +938,7 @@ function tvSplit(){const C=ME(),T=myTV(),z=S.lg[lk(C.c,C.d)].length,M=tvModel(C.
 const tvWeek=()=>Math.round(tvSplit().parts.reduce((a,p)=>a+p.amt,0)/TVW);
 const tvMerit=(pos,z)=>{const M=tvModel(ME().c);return M.rk?Math.round(myTV().amt*M.rk*(z-pos+1)/(z*(z+1)/2)):0};
 
-function genOffers(n){const C=ME(),dm=[1.6,1,.6][C.d]*(1+.9*cstr(C.c));for(let i=0;i<n;i++){const sl=pick(SLOTS);const capF=sl.k==='naming'?totCap()/20000:1;const amt=Math.round(sl.base*dm*(.55+S.pop/70)*R(.8,1.25)*capF/100)*100;S.spon.offers.push({id:S.uid++,name:pick(SPN),slot:sl.k,amt,bonus:Math.round(amt*R(.05,.5)/100)*100,dur:RI(8,40),exp:RI(3,7)})}}
+function genOffers(n){const ref=sponRef();for(let i=0;i<n;i++){const sl=pick(SLOTS);const capF=sl.k==='naming'?cl(totCap()/30000,.3,2.5):1;const amt=sRnd(ref*sl.f*R(.8,1.25)*capF);S.spon.offers.push({id:S.uid++,name:sponName(sl.k,amt),slot:sl.k,amt,bonus:sRnd(amt*R(.002,.008)),yrs:sponYrs(amt),exp:RI(3,7)})}}
 function mkCands(){S.cands={};ROLES.forEach(r=>{S.cands[r.k]=[0,1,2].map(()=>mkStaff(R(38,88)))})}
 const mkPlan=k=>({t:[...PRESETS[k].t],int:'normale',p:k});
 function resetTables(){S.clubs.forEach(c=>c.t={pj:0,g:0,nu:0,p:0,bp:0,bc:0,pts:0,f:''});Object.keys(S.lg).forEach(k=>shuf(S.lg[k]))}
@@ -945,14 +956,14 @@ function newGame(country,div,name){
     plan:{pre:mkPlan('physique'),aller:mkPlan('equilibre'),retour:mkPlan('equilibre')},wk:{rec:{},dep:{}},
     stad:{lv:[2,1,2,1],pr:[12,12,20,30],stand:[0,0,0,0],lux:2,media:2,loges:0,logePr:1500},
     buv:{lv:1,on:{biere:1,soda:1,eau:1,cafe:1},pr:Object.fromEntries(PRODS.map(p=>[p.k,p.ref]))},
-    spon:{active:[],offers:[]},acad:{lv:1,y:[]},squad:[],market:[]};
+    spon:{active:[],offers:[],yr:1},acad:{lv:1,y:[]},squad:[],market:[]};
   buildWorld(country,div,name);tvInit();tvSeed();venInit();tcInit();ytInit();resInit();
   S.nsc={};CO.forEach((x,c)=>{const t=[...S.lg[lk(c,0)]].filter(i=>i!==S.me).sort((a,b)=>S.clubs[b].s-S.clubs[a].s);S.nsc[c]=nscMake(S.year,t[0],t[RI(1,5)],t[1])});
   {const big=S.clubs.map((x,i)=>i).filter(i=>i!==S.me&&S.clubs[i].d===0&&S.clubs[i].c<6).sort((a,b)=>S.clubs[b].s-S.clubs[a].s),a=big[RI(0,3)],b=pick(big.slice(4,30).filter(i=>S.clubs[i].c!==S.clubs[a].c));S.scup={y:S.year,a,b,sc:null,w:null}}
   const m=lgMean(country,div);S.money=Math.round(2.4e6*[3,1,.6][div]*(1+1.2*cstr(country))/1e4)*1e4;
   S.staff={};ROLES.forEach(r=>S.staff[r.k]=mkStaff(R(44,58)));
   [['G',2],['D',7],['M',7],['A',4]].forEach(([pos,n])=>{for(let i=0;i<n;i++){const age=RI(19,33),ovr=R(m-11,m+4),p=mkP(pos,ovr,age,age<24?ovr+RI(2,12):ovr+RI(0,2));p.w=Math.round(p.w*.85/50)*50;S.squad.push(p)}});
-  S.spon.active.push({id:S.uid++,name:'Brasserie Lacombe',slot:'maillot',amt:Math.round(13500*[2,1,.6][div]/100)*100,bonus:2000,left:30},{id:S.uid++,name:'Garage des Tilleuls',slot:'panneau',amt:2400,bonus:0,left:20});
+  {const ref=sponRef(),mk=(k,f,y)=>{const amt=sRnd(ref*f);S.spon.active.push({id:S.uid++,name:sponName(k,amt),slot:k,amt,bonus:k==='maillot'?sRnd(amt*.004):0,left:y,d:div})};mk('maillot',.9,2);mk('dos',.28,1);mk('officiel',.08,2);mk('officiel',.07,1);mk('panneau',.04,1)}
   genOffers(5);mkMarket(12);mkLoans(6);mkCands();
   startSeason();
   news(`Bienvenue au ${name}, pensionnaire de ${CO[country].d[div][0]} (${CO[country].n}). Le conseil d'administration vous confie les clés du club.`);intake(ytN());
@@ -1000,7 +1011,7 @@ function newSeason(){
   Object.assign(S.team,{fr:95,cond:cl(S.team.cond-15,30,100),tac:cl(S.team.tac-10,20,100),motiv:0,promise:0});
   S.euVenue=null;startSeason();
   if(gone.length)news(`Fin de carrière : ${gone.join(', ')}.`);if(rel.length)news(`Trop âgés pour le centre, ${rel.map(p=>p.n).join(', ')} quittent le club.`);
-  mkCands();S.spon.offers=[];genOffers(6);S.market=S.market.filter(p=>p.fol&&!p.pre&&!p.agreed&&(p.club==null||S.clubs[p.club]));mkMarket(12);delete S.po;ytNewSeason();resNewSeason();intake(ytN());news(`Reprise de l’entraînement pour la saison ${S.year}-${String(S.year+1).slice(2)} en ${CO[ME().c].d[ME().d][0]}.`);
+  mkCands();S.spon.active.forEach(s=>s.left--);S.spon.active.filter(s=>s.left<=0).forEach(s=>news(`Fin du contrat de sponsoring avec ${s.name} (${SLOTS.find(x=>x.k===s.slot).n}). L’emplacement est libre.`));S.spon.active=S.spon.active.filter(s=>s.left>0);S.spon.offers=[];genOffers(8);S.market=S.market.filter(p=>p.fol&&!p.pre&&!p.agreed&&(p.club==null||S.clubs[p.club]));mkMarket(12);delete S.po;ytNewSeason();resNewSeason();intake(ytN());news(`Reprise de l’entraînement pour la saison ${S.year}-${String(S.year+1).slice(2)} en ${CO[ME().c].d[ME().d][0]}.`);
   S.modal={type:'plan'};
 }
 
@@ -2160,11 +2171,11 @@ buvette(){const e=eco(homeOpp(),false),lv=S.buv.lv;
   <div class="scroll"><table><thead><tr><th>Carte</th><th>Produit</th><th class="n">Coût</th><th class="n">Conseillé</th><th class="n">Votre prix</th><th class="n">Ventes</th><th class="n">Marge</th></tr></thead><tbody>`+
   PRODS.map(p=>{const lock=p.lv>lv,it=e.items.find(x=>x.k===p.k);return `<tr class="${lock?'lock':''}"><td><input type="checkbox" aria-label="Vendre ${esc(p.n)}" data-in="bo" data-v="${p.k}" ${S.buv.on[p.k]?'checked':''} ${lock?'disabled':''}></td><td>${p.n}${lock?` <span class="tag">kiosque ${p.lv}</span>`:''}</td><td class="n">${eur2(p.c)}</td><td class="n">${eur2(p.ref)}</td><td class="n"><input type="number" min="0.5" max="40" step="0.5" value="${S.buv.pr[p.k]}" data-in="bp" data-v="${p.k}" aria-label="Prix ${esc(p.n)}" ${lock?'disabled':''} style="width:5.5em"></td><td class="n">${it?num(it.u):'—'}</td><td class="n">${it?eur(it.rev-it.cost):'—'}</td></tr>`}).join('')+
   `</tbody></table></div><p class="mut">Au-delà de 30 % au-dessus du prix conseillé, les supporters râlent et la popularité baisse.</p>`},
-sponsors(){const used=k=>S.spon.active.filter(s=>s.slot===k).length;
-  return `<div class="head"><h2>Sponsors</h2><span class="mut">${eur(S.spon.active.reduce((a,s)=>a+s.amt,0))} par semaine garantis. Les offres montent avec la popularité et la division.</span></div><div class="grid">`+
-  SLOTS.map(sl=>`<div class="card"><div class="row"><h3>${sl.n}</h3><span class="tag">${used(sl.k)} / ${sl.max}</span></div>${S.spon.active.filter(s=>s.slot===sl.k).map(s=>`<div class="card tint" style="gap:4px"><b>${esc(s.name)}</b><div class="row mut"><span>${eur(s.amt)} / sem · prime victoire ${eur(s.bonus)}</span><span>${s.left} sem.</span></div><button class="sm" data-a="cancel" data-v="${s.id}">Résilier · ${eur(s.amt*4)}</button></div>`).join('')||'<span class="mut">Emplacement libre.</span>'}${sl.k==='naming'?`<span class="mut">Exige 20 000 places ou plus de 55 de popularité.</span>`:''}</div>`).join('')+
-  `</div><h3 style="margin:22px 0 10px">Offres reçues</h3><div class="scroll"><table><thead><tr><th>Entreprise</th><th>Emplacement</th><th class="n">Par semaine</th><th class="n">Prime victoire</th><th class="n">Durée</th><th class="n">Expire</th><th></th></tr></thead><tbody>`+
-  (S.spon.offers.map(o=>{const sl=SLOTS.find(x=>x.k===o.slot),full=used(o.slot)>=sl.max,req=o.slot==='naming'&&totCap()<20000&&S.pop<55;return `<tr><td>${esc(o.name)}</td><td>${sl.n}</td><td class="n">${eur(o.amt)}</td><td class="n">${eur(o.bonus)}</td><td class="n">${o.dur} sem.</td><td class="n">${o.exp} sem.</td><td><button class="sm pri" data-a="sign" data-v="${o.id}" ${full||req?'disabled':''}>${full?'Complet':req?'Stade trop petit':'Signer'}</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Aucune offre pour le moment.</td></tr>')+'</tbody></table></div>'},
+sponsors(){const used=k=>S.spon.active.filter(s=>s.slot===k).length,cl2=s=>{const f=sponCl(s);return f<1?' · clause relégation −30 %':f>1?' · prime de montée +20 %':''};
+  return `<div class="head"><h2>Sponsors</h2><span class="mut">${eur(sponTot())} par saison garantis (versés chaque semaine). Les montants dépendent du pays, de la division, du niveau de l’équipe, de la popularité et d’une qualification européenne. Contrats d’une saison ou plus selon la somme ; en cas de relégation le partenaire paie 30 % de moins, en cas de montée 20 % de plus.</span></div><div class="grid">`+
+  SLOTS.map(sl=>`<div class="card"><div class="row"><h3>${sl.n}</h3><span class="tag">${used(sl.k)} / ${sl.max}</span></div>${S.spon.active.filter(s=>s.slot===sl.k).map(s=>`<div class="card tint" style="gap:4px"><b>${esc(s.name)}</b><div class="row mut"><span>${eur(Math.round(s.amt*sponCl(s)))} / saison${cl2(s)}${s.bonus?' · prime victoire '+eur(s.bonus):''}</span><span>${s.left>1?s.left+' saisons':'dernière saison'}</span></div><button class="sm" data-a="cancel" data-v="${s.id}">Résilier · ${eur(sRnd(s.amt*s.left*.25))}</button></div>`).join('')||'<span class="mut">Emplacement libre.</span>'}${sl.k==='naming'?`<span class="mut">Exige 20 000 places ou plus de 55 de popularité. La somme dépend de la capacité du stade.</span>`:''}</div>`).join('')+
+  `</div><h3 style="margin:22px 0 10px">Offres reçues</h3><div class="scroll"><table><thead><tr><th>Entreprise</th><th>Emplacement</th><th class="n">Par saison</th><th class="n">Prime victoire</th><th class="n">Durée</th><th class="n">Total</th><th class="n">Expire</th><th></th></tr></thead><tbody>`+
+  (S.spon.offers.map(o=>{const sl=SLOTS.find(x=>x.k===o.slot),full=used(o.slot)>=sl.max,req=o.slot==='naming'&&totCap()<20000&&S.pop<55;return `<tr><td>${esc(o.name)}</td><td>${sl.n}</td><td class="n">${eur(o.amt)}</td><td class="n">${eur(o.bonus)}</td><td class="n">${yrsL(o.yrs)}</td><td class="n">${eur(o.amt*o.yrs)}</td><td class="n">${o.exp} sem.</td><td><button class="sm pri" data-a="sign" data-v="${o.id}" ${full||req?'disabled':''}>${full?'Complet':req?'Stade trop petit':'Signer'}</button></td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Aucune offre pour le moment.</td></tr>')+'</tbody></table></div>'},
 effectif(){const {sel:x}=xi(),sq=[...S.squad].sort((a,b)=>PORD[a.pos]-PORD[b.pos]||b.ovr-a.ovr),C=ME(),wo=winOpen();
   return `<div class="head"><h2>Effectif</h2><span class="mut">${sq.length} joueurs · masse salariale ${eur(sq.reduce((a,p)=>a+psal(p),0))} / sem · valeur totale ${eur(sq.reduce((a,p)=>a+(p.loan?0:pval(p)),0))} · niveau de la division ≈ ${Math.round(lgMean(C.c,C.d))} · ${esc(winLabel())}</span></div>
   <p class="mut">La valeur dépend du niveau, de l’âge, du potentiel restant (un jeune prometteur vaut bien plus qu’un joueur confirmé de même niveau) et des années de contrat restantes. Un joueur en fin de contrat part libre en juin.</p>
@@ -2309,8 +2320,8 @@ function act(a,v,b){
   else if(a==='mxfol')mxFol(+v);else if(a==='mxobs')mxObs(+v);else if(a==='mxsearch')mxSearch();else if(a==='mxmis')mxMission(+v);else if(a==='tngo')tnegGo();else if(a==='tncn'){S.modal.o.now=S.modal.cn;delete S.modal.cn;tnegGo()}else if(a==='sngo')snegGo();else if(a==='treq')treqDo(+v);
   else if(a==='rsend')resToggle(+v,1);else if(a==='rback')resToggle(+v,0);else if(a==='ryouth')resYouth(+v);else if(a==='rclose')resClose();
   else if(a==='ytpro')ytOffer(+v);else if(a==='ytstag')ytStag(+v);else if(a==='ytacc')ytAccept(+v);else if(a==='ytref'){S.yt.offs=S.yt.offs.filter(o=>o.id!==+v);toast('Offre refusée.')}
-  else if(a==='sign'){const o=byId(S.spon.offers,v);if(o){S.spon.active.push({id:o.id,name:o.name,slot:o.slot,amt:o.amt,bonus:o.bonus,left:o.dur});S.spon.offers=S.spon.offers.filter(x=>x!==o);news(`Contrat signé avec ${o.name} : ${eur(o.amt)} par semaine.`);if(o.slot==='naming'){S.pop=cl(S.pop-3,5,100);news(`Le stade s’appelle désormais ${o.name} Arena. Les supporters regrettent l’ancien nom.`)}}}
-  else if(a==='cancel'){const s=byId(S.spon.active,v);if(s&&pay(s.amt*4,'Indemnités de résiliation')){S.spon.active=S.spon.active.filter(x=>x!==s);news(`Contrat avec ${s.name} résilié.`)}}
+  else if(a==='sign'){const o=byId(S.spon.offers,v);if(o){S.spon.active.push({id:o.id,name:o.name,slot:o.slot,amt:o.amt,bonus:o.bonus,left:o.yrs,d:ME().d});S.spon.offers=S.spon.offers.filter(x=>x!==o);news(`Contrat signé avec ${o.name} : ${eur(o.amt)} par saison pendant ${yrsL(o.yrs)}, soit ${eur(o.amt*o.yrs)} au total.`);if(o.slot==='naming'){S.pop=cl(S.pop-3,5,100);news(`Le stade s’appelle désormais ${o.name} Arena. Les supporters regrettent l’ancien nom.`)}}}
+  else if(a==='cancel'){const s=byId(S.spon.active,v);if(s&&pay(sRnd(s.amt*s.left*.25),'Indemnités de résiliation')){S.spon.active=S.spon.active.filter(x=>x!==s);news(`Contrat avec ${s.name} résilié.`)}}
   else if(a==='mv'){mv=v}
   else if(a==='lgopen'){const [c,d]=v.split(':');wc=+c;wd=+d;wv='table';location.hash='championnats';return}
   else if(a==='mvgo'){mv=v;location.hash='mercato';return}
@@ -2360,7 +2371,7 @@ window.addEventListener('hashchange',route);
 function save(){try{localStorage.setItem('pdc-save-v4',JSON.stringify(S))}catch(e){}}
 function start(d){
   S=null;if(d&&d.v===4)S=d;else{try{const j=JSON.parse(localStorage.getItem('pdc-save-v4')||'null');if(j&&j.v===4)S=j}catch(e){}}
-  if(S&&!S.tv)tvInit();if(S&&!S.ven)venInit();if(S&&!S.tc)tcInit();if(S&&!S.yt)ytInit();if(S&&!S.res)resInit();if(S&&!S.tvh)tvSeed();
+  if(S&&!S.tv)tvInit();if(S&&!S.ven)venInit();if(S&&!S.tc)tcInit();if(S&&!S.yt)ytInit();if(S&&!S.res)resInit();if(S&&!S.tvh)tvSeed();if(S&&S.spon&&!S.spon.yr){S.spon.active.forEach(s=>{s.amt=Math.round(s.amt*52);s.bonus=s.bonus||0;s.left=Math.max(1,Math.round(s.left/40));s.d=ME().d});S.spon.offers=[];S.spon.yr=1;genOffers(6)}
   if(!S){newGame(4,1,'FC Rivebelle');S.modal={type:'setup'}}
   route();
 }
@@ -3396,7 +3407,7 @@ let bqt='vue';
   for(const k in SHIT)if(!H.it[k])H.it[k]={st:0,pr:SHIT[k].ref,ord:[],q:SHIT[k].lim?500:SHIT[k].sh?300:200}}return H}}
 const shDv=()=>[1,.6,.35][ME().d];
 const shEvOn=k=>(SH().evOn[k]||0)>0;
-const shEqFee=()=>Math.round(40000*S.pop*[1,.35,.12][ME().d]*(.6+.8*cstr(ME().c))/52*EQ[SH().eq.k].fee);
+const shEqFee=()=>Math.round(sponRef()*.7/52*EQ[SH().eq.k].fee); // grande marque : environ 70 % du sponsor maillot (contrats réels)
 const shEqDem=()=>{const E=SH().eq;return EQ[E.k].dem+(E.k==='propre'?Math.min(.15,.04*E.age):0)};
 const shDesF=()=>{const D=SH().design;return D&&D.y===S.year?D.f:1};
 const SHARE={stade:.55,ville:.3,web:.12};
