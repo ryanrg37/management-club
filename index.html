@@ -4427,7 +4427,7 @@ const fiAdvice=p=>{const ta=teamAvg(),N=mzNeeds(),nd=N.find(x=>x.pos===p.pos),v=
 // ========== Fiche des améliorations · lot 2 (Matchs) ==========
 // Match en direct : penaltys, cartons rouges et suspensions, cumul de cartons jaunes, VAR, blessures en cours de match,
 // but contre son camp, triplé, but au bout du temps additionnel, remontée, entraîneur expulsé, tirs cadrés.
-const fiBestTaker=M=>{const L=M.xi.map(lvP).filter(p=>p&&p.pos!=='G');return L.sort((a,b)=>({A:3,M:2,D:0}[b.pos]+b.ovr/10)-({A:3,M:2,D:0}[a.pos]+a.ovr/10))[0]};
+let fiBestTaker=M=>{const L=M.xi.map(lvP).filter(p=>p&&p.pos!=='G');return L.sort((a,b)=>({A:3,M:2,D:0}[b.pos]+b.ovr/10)-({A:3,M:2,D:0}[a.pos]+a.ovr/10))[0]};
 const fiSusp=(p,n,why)=>{p.inj=Math.max(p.inj||0,n*4);p.susp=n;news(`${p.n} est suspendu ${n} match${n>1?'s':''} (${why}).`)};
 {const _t=lvTick;lvTick=function(){const M=lvM();if(!M||M.ph!=='play')return _t();if(!M.fi)M.fi={sh:[0,0],ot:[0,0],red:[0,0],vd:0,low:0,cs:0};const F=M.fi,c0=M.com[0],g0=[M.gf,M.ga];
   let g=_t();const m=M.min,c1=M.com[0];
@@ -4443,7 +4443,7 @@ const fiSusp=(p,n,why)=>{p.inj=Math.max(p.inj||0,n*4);p.susp=n;news(`${p.n} est 
     if(us){const p=fiBestTaker(M);if(p){F.sh[0]++;if(Math.random()<cl(.74+(p.ovr-70)/200,.6,.88)){M.gf++;F.ot[0]++;M.sc.push(p.id);M.goals.push({us:1,m,n:p.n});lvSay(m,`Penalty pour ${cname(S.me)} ! ${p.n} s’élance… et transforme !`,'g');return 1}else lvSay(m,`Penalty pour ${cname(S.me)}… ${p.n} bute sur le gardien !`,'b')}}
     else{F.sh[1]++;if(Math.random()<cl(.78-(gk.ovr-70)/150,.62,.88)){M.ga++;F.ot[1]++;M.goals.push({us:0,m,n:pick(M.oppN)});lvSay(m,`Penalty pour ${cname(M.opp)}, transformé.`,'b');return 2}else{F.ot[1]++;gk.psv=(gk.psv||0)+1;S.team.mor=cl(S.team.mor+1,0,100);lvSay(m,`Penalty pour ${cname(M.opp)}… ARRÊTÉ par ${gk.n} ! Quel gardien !`,'g')}}}
   // cartons rouges
-  if(Math.random()<.0011){const us=Math.random()<.5;if(us&&F.red[0]<2){const L=M.xi.map(lvP).filter(p=>p&&p.pos!=='G'),p=L.length?pick(L):null;if(p){F.red[0]++;M.xi=M.xi.filter(id=>id!==p.id);M.out.push(p.id);M.mf*=.82;M.ma*=1.18;(F.susp=F.susp||[]).push(p.id);F.rs=(F.rs||[]).concat(p.id);lvSay(m,`CARTON ROUGE pour ${p.n} ! ${cname(S.me)} va devoir finir à dix.`,'b')}}
+  if(Math.random()<.0011*(S.fiRefK||1)){const us=Math.random()<.5;if(us&&F.red[0]<2){const L=M.xi.map(lvP).filter(p=>p&&p.pos!=='G'),p=L.length?pick(L):null;if(p){F.red[0]++;M.xi=M.xi.filter(id=>id!==p.id);M.out.push(p.id);M.mf*=.82;M.ma*=1.18;(F.susp=F.susp||[]).push(p.id);F.rs=(F.rs||[]).concat(p.id);lvSay(m,`CARTON ROUGE pour ${p.n} ! ${cname(S.me)} va devoir finir à dix.`,'b')}}
     else if(!us&&F.red[1]<2){F.red[1]++;M.mf*=1.18;M.ma*=.82;lvSay(m,`Carton rouge pour ${pick(M.oppN)} : ${cname(M.opp)} réduit à dix !`,'g')}}
   // blessure en cours de match : remplacement forcé si possible
   if(Math.random()<.0016){const L=M.xi.map(lvP).filter(Boolean),p=L.length?pick(L):null;if(p){p.inj=Math.max(p.inj||0,RI(5,30));const bn=M.bench.map(lvP).filter(x=>x&&!M.xi.includes(x.id)&&!M.out.includes(x.id)&&(x.pos===p.pos||p.pos!=='G'));
@@ -4616,7 +4616,7 @@ function fiSnd(k){if(lsG('pdc-snd','0')!=='1')return;try{ACX=ACX||new (window.Au
 {const _s=lvSay;lvSay=function(m,t,k){_s(m,t,k);try{if(k==='g'&&/^(BUT|BUUUT)|transforme !$/.test(t))fiSnd('crowd');else if(/^But de /.test(t))fiSnd('groan')}catch(e){}}}
 // ---------- Interface : barre d'outils, taille du texte, raccourcis clavier, nouveautés ----------
 function fiZoom(){try{document.body.style.zoom=lsG('pdc-zoom','1')}catch(e){}}
-function fiTools(){const tb=document.querySelector('.tbr');if(!tb)return;let d=document.getElementById('fitools');if(!d){d=document.createElement('div');d.id='fitools';tb.insertBefore(d,tb.firstChild)}
+function fiTools(){const kp=document.getElementById('kpis');if(!kp)return;let d=document.getElementById('fitools');if(!d){d=document.createElement('div');d.id='fitools';kp.parentNode.insertBefore(d,kp)}
   d.innerHTML=`<button class="fit" data-a="fcine" title="Cinématiques ${cineOff()?'désactivées':'activées'}" aria-pressed="${!cineOff()}">${cineOff()?'🎬̸':'🎬'}</button><button class="fit" data-a="fsnd" title="Sons" aria-pressed="${lsG('pdc-snd','0')==='1'}">${lsG('pdc-snd','0')==='1'?'🔊':'🔇'}</button><button class="fit" data-a="ffont" data-v="-0.1" title="Texte plus petit">A−</button><button class="fit" data-a="ffont" data-v="0.1" title="Texte plus grand">A+</button>`}
 {const _r=render;render=function(){_r.apply(this,arguments);try{if(!document.getElementById('fitools'))fiTools();fiCineScan()}catch(e){}}}
 document.addEventListener('keydown',e=>{const tg=e.target,tn=tg&&tg.tagName;if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -4625,7 +4625,7 @@ document.addEventListener('keydown',e=>{const tg=e.target,tn=tg&&tg.tagName;if(t
   if(e.key==='Escape'&&open){const x=ov.querySelector('[data-a=mclose]');if(x){x.click();e.preventDefault()}return}
   if(open||tn==='BUTTON'||tn==='A')return;
   if(e.key===' '){const g=document.getElementById('gobtn');if(g){g.click();e.preventDefault()}}else if(e.key==='n'||e.key==='N'){const s=document.getElementById('skipbtn');if(s&&s.style.display!=='none'){s.click();e.preventDefault()}}});
-(()=>{const st=document.createElement('style');st.textContent=`#fitools{display:flex;gap:4px;align-items:center;margin-right:6px}.fit{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 7px;font-size:13px;cursor:pointer;line-height:1}.fit:hover{background:var(--panel)}
+(()=>{const st=document.createElement('style');st.textContent=`#fitools{display:flex;gap:4px;align-items:center;margin:0 8px 0 auto;flex-shrink:0}.fit{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 7px;font-size:13px;cursor:pointer;line-height:1}.fit:hover{background:var(--panel)}
 .cine{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;overflow:hidden;animation:cnIn .35s ease}
 .cb-night{background:radial-gradient(circle at 50% 35%,#24324a,#06090f 70%)}.cb-gold{background:radial-gradient(circle at 50% 35%,#c99a1d,#3b2a05 75%)}.cb-red{background:radial-gradient(circle at 50% 35%,#8c2230,#1a0508 75%)}.cb-green{background:radial-gradient(circle at 50% 35%,#1f7a4a,#04140c 75%)}.cb-blue{background:radial-gradient(circle at 50% 35%,#1d4f9c,#050d1d 75%)}.cb-office{background:radial-gradient(circle at 50% 35%,#5a4330,#140d07 75%)}
 .cn-st{text-align:center;max-width:640px;padding:0 24px}.cn-ic{font-size:96px;line-height:1.1;animation:cnPop .6s cubic-bezier(.2,1.6,.4,1)}.cn-t{font-size:30px;font-weight:900;margin-top:14px;letter-spacing:.5px;text-transform:uppercase;animation:cnUp .5s .15s both}.cn-s{font-size:17px;opacity:.9;margin-top:10px;animation:cnUp .5s .35s both}
@@ -4675,6 +4675,66 @@ function fiAutoMerc(){if(!winOpen()){toast('Le mercato est fermé.');return}cons
   const m=log.length?`Mercato automatique : ${log.join(', ')}.`:'Mercato automatique : aucune opération intéressante dans votre budget.';news(m);toast(m)}
 {const _a=act;act=function(a,v,b){if(a==='fiauto'){fiAutoMerc();render();return}return _a(a,v,b)}}
 {const _v=V.mercato;V.mercato=function(){const h=_v.apply(this,arguments);try{const i=h.indexOf('</div>');const hg=S.squad.filter(p=>!p.loan&&fiHG(p)).length;const bar=`<div class="card tint" style="margin:0 0 12px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px"><span>Formés localement : <b>${hg}</b> / 4 minimum</span><span>Extra-communautaires : <b>${fiNonEU()}</b> / ${CO[ME().c].n==='Angleterre'?'permis de travail':FILIM}</span><button class="sm" data-a="fiauto" ${winOpen()?'':'disabled'} title="Achète et vend automatiquement selon les besoins de l’effectif">Mercato automatique</button></div>`;return i<0?bar+h:h.slice(0,i+6)+bar+h.slice(i+6)}catch(e){return h}}}
+// ========== Fiche des améliorations · lot 6 (Matchs) ==========
+// Rapport sur l'adversaire, composition probable, forme des 5 derniers matchs, confrontations historiques,
+// style adverse et contre-tactique de l'adjoint, tireur de penalty désigné, vice-capitaine, arbitre plus ou moins
+// sévère, engagement dans les tacles, marquage individuel, automatismes, horaire et diffusion télé, résumés des
+// anciens matchs, graphique de domination et xG, réaction des supporters, équipe type de la journée, match de
+// charité, supporters interdits de déplacement, titre décidé à la dernière journée.
+const STY=[['possession','garde le ballon et use ses adversaires','Bloc compact et contres rapides'],['contre','attend bas et contre très vite','Garder le ballon, ne pas trop s’exposer'],['pressing','presse haut et étouffe la relance','Jeu long pour sauter le pressing'],['physique','joue dur et cherche les duels','Faire circuler vite le ballon au sol'],['ailes','déborde et centre beaucoup','Défense resserrée, latéraux prudents']];
+const fiSty=id=>STY[hsh(cname(id)+'sty')%STY.length];
+const REFS=['M. Turpin','M. Letexier','M. Bastien','Mme Frappart','M. Millot','M. Brisard','M. Gaillouste','M. Dechepy'];
+const fiRef=f=>{const k=hsh((f.opp||0)+':'+S.day+':'+S.year);return {n:REFS[k%REFS.length],k:[.7,1,1,1.3,1.6][(k>>>3)%5]}};
+const fiKick=f=>{const k=hsh(S.day+':'+f.opp);const wd=S.cal[S.day]?S.cal[S.day].wd:0;const h=isEU(f)?21:[13,15,17,19,21][k%5];return {h,tv:h>=19?pick2(k,['Canal+','beIN Sports','Prime Video','DAZN']):h===13?'chaîne régionale':'beIN Sports 2'}};
+const pick2=(k,L)=>L[(k>>>5)%L.length];
+const fmt5=L=>Array.from(L||[]).slice(-5).map(r=>`<span class="tag ${r==='V'?'g':r==='D'?'r':''}" style="min-width:18px;text-align:center">${r}</span>`).join(' ')||'<span class="mut">—</span>';
+function fiH2H(opp){const L=(S.fiH2H||{})[opp]||[];if(!L.length)return 'Première confrontation sous votre présidence.';const v=L.filter(x=>x.gf>x.ga).length,n=L.filter(x=>x.gf===x.ga).length,d=L.length-v-n;return `${L.length} match${L.length>1?'s':''} : ${v} V, ${n} N, ${d} D. Dernier : ${L[L.length-1].gf}-${L[L.length-1].ga} (${L[L.length-1].y}).`}
+function fiVice(){const v=VST();return S.squad.filter(p=>!p.loan&&p.id!==v.capt).sort((a,b)=>lead(b)*3+b.age/4-(lead(a)*3+a.age/4))[0]}
+function fiReport(){const nx=nextFix();if(!nx)return '';const f=nx.f,o=S.clubs[f.opp],P=power(),st=fiSty(f.opp),ref=fiRef(f),ko=fiKick(f),{sel}=xi();const diff=P.ov-o.s;
+  const tk=S.fiPk&&sel.find(p=>p.id===S.fiPk)?S.fiPk:0,cands=sel.filter(p=>p.pos!=='G');const v=fiVice();
+  return `<div class="card" style="margin-bottom:14px"><div class="row"><h3>Rapport d’avant-match · ${esc(cname(f.opp))}</h3><span class="mut">${nx.i===S.day?'aujourd’hui':'dans '+(nx.i-S.day)+' j'} · ${f.home?'domicile':'extérieur'} · coup d’envoi ${ko.h} h (${esc(ko.tv)})</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+   <div><b>Niveau</b><div class="mut">Adversaire ${o.s.toFixed?o.s.toFixed(1):o.s} contre ${P.ov.toFixed(1)} pour vous : ${diff>3?'vous êtes favori':diff<-3?'match très difficile':'match équilibré'}.</div></div>
+   <div><b>Style de jeu</b><div class="mut">Il ${st[1]}. L’adjoint conseille : ${st[2].toLowerCase()}.</div></div>
+   <div><b>Composition probable</b><div class="mut">Joueur à surveiller : ${esc(oppScorer(f.opp))}.</div></div>
+   <div><b>Forme (5 derniers)</b><div>Vous ${fmt5(ME().t.f)}</div><div>Eux ${fmt5(o.t&&o.t.f)}</div></div>
+   <div><b>Confrontations</b><div class="mut">${fiH2H(f.opp)}</div></div>
+   <div><b>Arbitre</b><div class="mut">${ref.n}, ${ref.k>1.2?'très sévère':ref.k<.9?'laisse jouer':'dans la moyenne'}.</div></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px">
+   <label>Tireur de penalty<select data-in="fipk"><option value="0">Automatique</option>${cands.map(p=>`<option value="${p.id}" ${tk===p.id?'selected':''}>${esc(p.n)} (${p.ovr})</option>`).join('')}</select></label>
+   <label>Engagement dans les duels<select data-in="fitk">${['Prudent (moins de cartons)','Normal','Appuyé (plus de duels gagnés, plus de cartons)'].map((n,i)=>`<option value="${i}" ${(S.fiTk??1)===i?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Marquage individuel<select data-in="fimk"><option value="0" ${S.fiMk?'':'selected'}>Aucun</option><option value="1" ${S.fiMk?'selected':''}>Sur ${esc(oppScorer(f.opp))}</option></select></label>
+   <div class="mut">Capitaine : ${esc((S.squad.find(p=>p.id===VST().capt)||{n:'—'}).n)} · vice-capitaine : ${esc(v?v.n:'—')}</div></div></div>`}
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d||!d.in)return;if(d.in==='fipk')S.fiPk=+e.target.value;else if(d.in==='fitk')S.fiTk=+e.target.value;else if(d.in==='fimk')S.fiMk=+e.target.value;else return;save()});
+{const _c=V.calendrier;V.calendrier=function(){const h=_c.apply(this,arguments);try{const r=fiReport();if(!r)return h;const i=h.indexOf('</div>');return i<0?r+h:h.slice(0,i+6)+r+h.slice(i+6)}catch(e){return h}}}
+// effets en match : tireur désigné, arbitre, engagement, marquage, automatismes
+{const _b=fiBestTaker;fiBestTaker=function(M){const p=S.fiPk&&M.xi.includes(S.fiPk)?lvP(S.fiPk):null;return p||_b(M)}}
+{const _l=lvStart;lvStart=function(f){const r=_l.apply(this,arguments);try{const M=lvM();if(M){const ref=fiRef(f),tk=S.fiTk??1;S.fiRefK=ref.k*[.6,1,1.6][tk];if(tk===2){M.mf*=1.03;M.ma*=.97}if(tk===0){M.mf*=.98}
+  if(S.fiMk){M.ma*=.95;M.mf*=.98}const ids=M.xi.slice().sort().join(',');const prev=S.fiLastXI||'';const same=prev?M.xi.filter(id=>prev.split(',').includes(String(id))).length:0;S.fiAuto=same>=9?Math.min(5,(S.fiAuto||0)+1):same>=7?S.fiAuto||0:0;S.fiLastXI=ids;M.mf*=1+.012*S.fiAuto;
+  lvSay(0,`Arbitre : ${ref.n}. Coup d’envoi à ${fiKick(f).h} h.${S.fiAuto>=3?' Les automatismes sont rodés : même ossature depuis plusieurs matchs.':''}`,'')}}catch(e){}return r}}
+// graphique de domination et xG
+{const _t=lvTick;lvTick=function(){const M=lvM();const g=_t.apply(this,arguments);try{if(M&&M.fi){const F=M.fi;F.dm=F.dm||[];if(F.dm.length<=M.min)F.dm[M.min]=(F.sh[0]-F.sh[1])+(M.gf-M.ga)*2;F.xg=[F.sh[0]*.07+F.ot[0]*.18,F.sh[1]*.07+F.ot[1]*.18]}}catch(e){}return g}}
+{const _m=modal;modal=function(){_m.apply(this,arguments);try{const M=S.modal;if(!M||M.type!=='live'||!M.fi||!M.fi.dm)return;const bd=$('ov').querySelector('.bd');if(!bd||bd.querySelector('.fidom'))return;const D=M.fi.dm.map(x=>x||0),mx=Math.max(4,...D.map(Math.abs)),W=300,H=40;
+  const pts=D.map((v,i)=>`${(i/95*W).toFixed(1)},${(H/2-v/mx*H/2).toFixed(1)}`).join(' ');const xg=M.fi.xg||[0,0];
+  bd.insertAdjacentHTML('beforeend',`<div class="fidom mut" style="margin-top:6px"><div class="row"><span>Domination</span><span>xG ${xg[0].toFixed(2)} – ${xg[1].toFixed(2)}</span></div><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Domination du match minute par minute"><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="currentColor" stroke-opacity=".3"/><polyline points="${pts}" fill="none" stroke="var(--acc,#2a9d5c)" stroke-width="2"/></svg></div>`)}catch(e){}}}
+// fin de match : confrontations, résumés, réaction des supporters, équipe type de la journée
+{const _a=act;act=function(a,v,b){if(a==='lvend'){try{const M=lvM();if(M){const H=S.fiH2H||(S.fiH2H={});(H[M.opp]=H[M.opp]||[]).push({y:seasonLbl(),gf:M.gf,ga:M.ga});
+  const R=S.fiRep||(S.fiRep=[]);R.unshift({d:fdate(S.cal[S.day].date,{day:'numeric',month:'short'}),opp:cname(M.opp),gf:M.gf,ga:M.ga,xg:M.fi&&M.fi.xg?M.fi.xg.map(x=>+x.toFixed(2)):null,k:M.com.filter(c=>c.k==='g'||c.k==='b').slice(0,8).reverse().map(c=>`${c.m}′ ${c.t}`)});S.fiRep=R.slice(0,10);
+  const res=M.gf>M.ga?'V':M.gf<M.ga?'D':'N',mood=S.ven&&S.ven.ultra?S.ven.ultra.mood:60;
+  const txt=res==='V'?pick(['Les supporters chantent longtemps après le coup de sifflet final.','Les tribunes réservent une ovation aux joueurs.']):res==='N'?pick(['Quelques sifflets se mêlent aux applaudissements.','Le public reste partagé.']):mood<45?'Bronca dans les tribunes : les supporters exigent des explications.':'Les supporters encouragent malgré la défaite.';
+  if(res==='D'&&S.ven&&S.ven.ultra)S.ven.ultra.mood=cl(S.ven.ultra.mood-1.5,0,100);toast(txt)}}catch(e){}}return _a(a,v,b)}}
+{const _r=rateMatch;rateMatch=function(lineup,m,M){_r.apply(this,arguments);try{if(m&&m.comp==='L'&&M.notes&&M.notes[0]&&M.notes[0].note>=7.6&&Math.random()<.7)news(`${M.notes[0].n} figure dans l’équipe type de la journée (note ${M.notes[0].note}).`)}catch(e){}}}
+// résumés des derniers matchs dans le calendrier
+{const _c=V.calendrier;V.calendrier=function(){let h=_c.apply(this,arguments);try{const R=S.fiRep||[];if(R.length)h+=`<div class="card" style="margin-top:14px"><h3>Résumés des derniers matchs</h3>${R.map(r=>`<details><summary><b>${esc(r.d)}</b> · ${esc(r.opp)} ${r.gf}-${r.ga}${r.xg?` <span class="mut">(xG ${r.xg[0]} – ${r.xg[1]})</span>`:''}</summary><ul class="mut" style="margin:4px 0 8px">${r.k.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Pas de temps fort.</li>'}</ul></details>`).join('')}</div>`}catch(e){}return h}}
+// événements
+evF('fichar',2,()=>!S.fiChar||S.fiChar<S.year,()=>({t:'Match de charité',txt:'Une association propose un match de charité contre une sélection d’anciennes gloires, au profit des hôpitaux de la région.',o:[['Accepter (fatigue légère)',{pop:3,fr:-6,mood:3,fx:'char'}],['Refuser poliment',{pop:-.5}]]}));
+FX.char=()=>{S.fiChar=S.year;news('Match de charité disputé à guichets fermés : toute la recette est reversée aux hôpitaux.')};
+evF('fiban',2,()=>S.ven&&S.ven.ultra&&S.ven.ultra.mood<50,()=>({t:'Supporters interdits de déplacement',txt:'Après des incidents, la préfecture interdit le déplacement de vos supporters pour le prochain match à l’extérieur. Les groupes de supporters demandent au club de protester.',o:[['Protester officiellement',{mood:5,pop:-.5}],['Appeler au calme',{mood:-4,pop:1}]]}));
+evF('fitv',2,()=>true,()=>{const g=rnd(80e3+ME().s*3e3);return {t:'Horaire de la télévision',txt:`Le diffuseur veut déplacer votre prochain match à domicile au dimanche 13 h, un horaire peu apprécié des supporters. Il offre ${eur(g)} de compensation.`,o:[['Accepter',{cashin:g,mood:-4}],['Refuser',{mood:2}]]}});
+// gardien blessé sans remplaçant
+{const _s=lvSay;lvSay=function(m,t,k){if(/se blesse et plus aucun changement/.test(t)){const M=lvM();const gk=M&&M.xi.map(lvP).some(p=>p&&p.pos==='G');if(M&&!gk){t+=' Un joueur de champ enfile les gants du gardien !';M.ma*=1.15}}return _s(m,t,k)}}
+// titre décidé à la dernière journée
+{const _e=endSeason;endSeason=function(){_e();try{const s=S.sum,C=ME();if(s&&s.pos===1){const t=table(lk(C.c,C.d)),sec=S.clubs[t[1]];if(sec&&C.t.pts-sec.t.pts<=3){news(`Le titre s’est joué lors de la dernière journée, avec ${C.t.pts-sec.t.pts} point${C.t.pts-sec.t.pts>1?'s':''} d’avance sur ${cname(t[1])} !`);cine({bg:'gold',conf:1,fr:[{ic:'⏱️',t:'Suspense jusqu’au bout',s:'Le titre se décide lors de la dernière journée !',snd:'crowd'}]})}}}catch(e){}}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
