@@ -4519,6 +4519,123 @@ evF('figes',2,()=>fiStar().length>0,()=>{const p=pick(fiSq(p=>p.pos!=='G'));cons
 FX.geste=M=>{const p=byId(S.squad,M.pid);if(!p)return;if(Math.random()<.5){p.ovr=Math.min(p.pot,p.ovr+1);news(`${p.n} maîtrise désormais ${M.g} et gagne en efficacité.`)}};
 // Nutritionniste : meilleure récupération
 {const _d=daily;daily=function(){_d.apply(this,arguments);if(S.fiNutri)S.team.fr=cl(S.team.fr+.6,0,100)}}
+// ========== Fiche des améliorations · lot 4 (Finances, Interface, Cinématiques) ==========
+// Finances : assurances des joueurs, droits à l'image, frais d'agents, impôt sur les bénéfices, valeur du club,
+// classement des clubs les plus riches, écran géant, mascotte, hymne, fondation, club de supporters officiel.
+{const _w=weekClose;weekClose=function(){try{const T=teamAvg(),sv=S.squad.reduce((a,p)=>a+pval(p),0);addW('dep','Assurances des joueurs',Math.round(sv*.0004));
+  const im=S.squad.filter(p=>!p.loan&&p.ovr>=T+5).reduce((a,p)=>a+psal(p)*.15,0);if(im)addW('dep','Droits à l’image',Math.round(im));
+  if(S.fiScreen)addW('rec','Publicité écran géant',Math.round(8e3+S.pop*250));if(S.fiSupp)addW('rec','Club de supporters officiel',Math.round(2e3+S.pop*60));
+  if(S.fiFond)addW('dep','Fondation du club',6e3)}catch(e){}_w()}}
+{const _c=ctSign;ctSign=function(p,M){const n=S.squad.length,fee=M&&M.fee||0;const r=_c.apply(this,arguments);try{if(S.squad.length>n&&fee>0){const f=rnd(fee*.05);cashOut('Frais d’agents',f);news(`Commission versée à l’agent de ${p.n} : ${eur(f)}.`)}}catch(e){}return r}}
+{const _e=endSeason;endSeason=function(){try{const F=S.fy,net=Object.values(F.rev||{}).reduce((a,b)=>a+b,0)-Object.values(F.dep||{}).reduce((a,b)=>a+b,0);if(net>0){const t=rnd(net*.25);cashOut('Impôt sur les bénéfices',t);news(`Impôt sur les bénéfices de la saison : ${eur(t)} (25 % de ${eur(net)}).`)}}catch(e){}_e()}}
+const fiVal=id=>{if(id===S.me)return Math.max(0,S.squad.reduce((a,p)=>a+pval(p),0)+S.money+totCap()*1200+S.pop*4e5);const c=S.clubs[id];return Math.round(2.5e6*Math.exp((c.s-50)/6.5)*(c.rich?1.6:1))};
+function fiRich(){const C=ME(),L=[S.me,...allIds()].filter(i=>S.clubs[i].c===C.c).map(i=>({i,v:fiVal(i)})).sort((a,b)=>b.v-a.v),rk=L.findIndex(x=>x.i===S.me)+1;
+  return `<div class="card"><div class="row"><h3>Valeur du club</h3><b>${eur(fiVal(S.me))}</b></div><div class="mut" style="margin:4px 0 8px">Effectif, trésorerie, stade et notoriété. ${ord(rk)} club le plus riche de ${esc(CO[C.c].n)}.</div>${L.slice(0,8).map((x,k)=>`<div class="row"${x.i===S.me?' style="font-weight:700"':''}><span>${k+1}. ${esc(cname(x.i))}</span><span>${eur(x.v)}</span></div>`).join('')}${rk>8?`<div class="row" style="font-weight:700"><span>${rk}. ${esc(cname(S.me))}</span><span>${eur(fiVal(S.me))}</span></div>`:''}</div>`}
+{const _f=V.finances;V.finances=function(){const h=_f();const i=h.indexOf('<div class="grid"');if(i<0)return h+fiRich();const j=h.indexOf('>',i)+1;return h.slice(0,j)+fiRich()+h.slice(j)}}
+evF('fiecr',2,()=>!S.fiScreen,()=>({t:'Écran géant',txt:'Un fabricant propose d’installer un écran géant au-dessus de la tribune principale : ralentis, animations et publicités à chaque match.',o:[['L’installer (1,2 M€)',{cost:1.2e6,pop:2,mood:5,fx:'ecran'}],['Trop cher pour l’instant',{}]]}));
+FX.ecran=()=>{S.fiScreen=1;news('L’écran géant est installé : nouvelles recettes publicitaires chaque semaine.');cine({bg:'night',fr:[{ic:'📺',t:'L’écran géant s’allume',s:'Le stade découvre ses premiers ralentis.'}]})};
+evF('fimasc',2,()=>!S.fiMasc,()=>({t:'Mascotte du club',txt:'Le service marketing propose de créer une mascotte officielle pour animer les matchs et la boutique.',o:[['Créer la mascotte (40 000 €)',{cost:40e3,pop:1.5,mood:3,fx:'masc'}],['Non merci',{}]]}));
+FX.masc=()=>{S.fiMasc=pick(['Rocky le lion','Gaston le coq','Titan l’ours','Plume l’aigle','Max le loup']);news(`${S.fiMasc} devient la mascotte officielle du club. Les enfants l’adorent déjà.`)};
+evF('fihym',2,()=>!S.fiHymn,()=>({t:'Hymne du club',txt:'Un chanteur local, supporter de toujours, propose d’écrire l’hymne officiel du club, joué à l’entrée des équipes.',o:[['Commander l’hymne (25 000 €)',{cost:25e3,mood:6,pop:1,fx:'hymn'}],['Garder l’ambiance actuelle',{}]]}));
+FX.hymn=()=>{S.fiHymn=1;news('L’hymne officiel est dévoilé : tout le stade le chante déjà.')};
+evF('fifond',2,()=>!S.fiFond,()=>({t:'Fondation du club',txt:'Plusieurs joueurs souhaitent créer une fondation : visites à l’hôpital, stages pour les enfants, aide aux associations du quartier.',o:[['Créer la fondation (200 000 € puis 6 000 €/sem.)',{cost:200e3,pop:3,mor:2,fx:'fond'}],['Pas maintenant',{}]]}));
+FX.fond=()=>{S.fiFond=1;news('La fondation du club est lancée. Première action : visite des joueurs à l’hôpital pédiatrique.');cine({bg:'blue',fr:[{ic:'💙',t:'Visite à l’hôpital',s:'Les joueurs offrent maillots et sourires aux enfants.'}]})};
+evF('fisupp',2,()=>!S.fiSupp&&S.pop>=30,()=>({t:'Club de supporters officiel',txt:'Les associations de supporters veulent se regrouper en un club officiel reconnu par la direction : cartes de membre, déplacements organisés, avantages en boutique.',o:[['Le reconnaître officiellement',{mood:8,pop:1,fx:'supp'}],['Garder ses distances',{mood:-4}]]}));
+FX.supp=()=>{S.fiSupp=1;news('Le club de supporters officiel est né : les cotisations rapportent chaque semaine.')};
+// ---------- Cinématiques ----------
+const CQ=[];let cineRun=false,cineT=null;
+const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const cineOff=()=>lsG('pdc-cine','1')==='0';
+function cine(sc){if(cineOff()||!sc||!sc.fr||!sc.fr.length)return;if(CQ.length>6)return;CQ.push(sc);if(!cineRun)cineNext()}
+function cineNext(){clearTimeout(cineT);let el=document.getElementById('cine');const sc=CQ.shift();if(!sc){if(el)el.remove();cineRun=false;return}cineRun=true;
+  if(!el){el=document.createElement('div');el.id='cine';el.setAttribute('role','dialog');el.setAttribute('aria-label','Cinématique');document.body.appendChild(el)}
+  let i=0;const show=()=>{clearTimeout(cineT);const f=sc.fr[i];if(!f){cineNext();return}el.className='cine cb-'+(f.bg||sc.bg||'night');
+    el.innerHTML=`${(f.conf||sc.conf)?`<div class="cn-conf">${Array.from({length:40},(_,k)=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:hsl(${RI(0,360)},90%,60%)"></i>`).join('')}</div>`:''}
+    <div class="cn-st"><div class="cn-ic">${f.ic||'⚽'}</div><div class="cn-t">${esc(f.t||'')}</div>${f.s?`<div class="cn-s">${esc(f.s)}</div>`:''}</div>
+    <div class="cn-ft"><span class="cn-dots">${sc.fr.map((_,k)=>`<b class="${k===i?'on':''}"></b>`).join('')}</span><button class="cn-b" data-c="off">Désactiver les cinématiques</button><button class="cn-b" data-c="skip">Passer ›</button></div>`;
+    if(f.snd||((f.conf||sc.conf)&&i===0))fiSnd(f.snd||'fanfare');cineT=setTimeout(()=>{i++;show()},f.d||3400)};
+  el.onclick=e=>{e.stopPropagation();e.preventDefault();const c=e.target.closest&&e.target.closest('[data-c]');if(c&&c.dataset.c==='off'){lsS('pdc-cine','0');CQ.length=0;cineNext();toast('Cinématiques désactivées (bouton 🎬 en haut pour les réactiver).');fiTools();return}if(c&&c.dataset.c==='skip'){cineNext();return}i++;show()};
+  show()}
+// Signature d'une recrue
+{const _s=signP;signP=function(p,fee){const r=_s.apply(this,arguments);try{if(S.squad.includes(p)&&p.ovr>=teamAvg()-1){const star=p.ovr>=teamAvg()+4,fr=[];
+  fr.push({ic:'🩺',t:'Visite médicale',s:`${p.n} passe les derniers tests sous l’œil des caméras du club.`});
+  fr.push({ic:'✍️',t:'Dans le bureau du président',s:`${p.n} et son agent paraphent le contrat${fee?` (${eur(fee)})`:''}. Poignée de main.`,snd:'click'});
+  fr.push({ic:'👕',t:'Premier maillot',s:`${p.n} enfile le maillot de ${cname(S.me)}${p.num?` floqué du numéro ${p.num}`:''}.`});
+  if(star){fr.push({ic:'🏟️',t:'Présentation aux supporters',s:`Des milliers de fans scandent son nom sur la pelouse.`,conf:1,snd:'crowd'});fr.push({ic:'🎤',t:'Conférence de presse',s:`« Je suis venu pour gagner des titres. »`})}
+  fr.push({ic:'📱',t:'Officiel !',s:`#Bienvenue${p.n.split(' ').pop()} : l’annonce s’enflamme sur les réseaux du club.`});cine({bg:'office',fr})}}catch(e){}return r}}
+// Moments repérés dans l'actualité du club
+const CNEWS=[
+ [/^Vous remportez la (.+) !|vous remportez (.+) !|vous remportez le trophée/i,(t)=>{const v=VST(),c=S.squad.find(p=>p.id===v.capt);return {bg:'gold',conf:1,fr:[{ic:'🏆',t:'Remise du trophée',s:t},{ic:'🙌',t:'Le capitaine soulève la coupe',s:`${c?c.n:'Le capitaine'} brandit le trophée sous une pluie de confettis.`,snd:'crowd'},{ic:'🚌',t:'Défilé dans la ville',s:'Le bus à impériale traverse une marée de supporters.'},{ic:'🏛️',t:'Au balcon de la mairie',s:'Les joueurs présentent le trophée à la foule.'}]}}],
+ [/^Coup de dernière minute/,t=>({bg:'night',fr:[{ic:'⏰',t:'Dernier jour du mercato',s:'23 h 58. Les téléphones chauffent.'},{ic:'📠',t:'Dossier envoyé à la dernière seconde',s:t,snd:'click'}]})],
+ [/quitte le club en légende/,t=>({bg:'blue',fr:[{ic:'👋',t:'Adieux d’une légende',s:t,snd:'crowd'},{ic:'🎽',t:'Tour d’honneur',s:'Tout le stade se lève pour une dernière ovation.'}]})],
+ [/^Tifo géant/,t=>({bg:'night',fr:[{ic:'🎨',t:'Tifo géant',s:t,snd:'crowd'}]})],
+ [/^Tirage Ligue des champions/,t=>({bg:'blue',fr:[{ic:'🎱',t:'Tirage au sort',s:t}]})],
+ [/^(Ligue des champions|Ligue Europa|Ligue Conférence) : qualifié/,t=>({bg:'blue',fr:[{ic:'🌍',t:'Nuit européenne',s:t,snd:'crowd'}]})],
+ [/reçoit le brassard de capitaine/,t=>({bg:'green',fr:[{ic:'©️',t:'Nouveau capitaine',s:t}]})],
+ [/^Inauguration du nouveau stade/,t=>({bg:'gold',conf:1,fr:[{ic:'✂️',t:'Coupure du ruban',s:'Le président inaugure le nouveau stade.'},{ic:'🏟️',t:'Un nouveau chez-soi',s:t,snd:'crowd'},{ic:'🎆',t:'Feu d’artifice',s:'Le ciel s’illumine aux couleurs du club.'}]})],
+ [/^Projet de nouveau stade .* terrain acheté/,t=>({bg:'green',fr:[{ic:'🧱',t:'Pose de la première pierre',s:t}]})],
+ [/^Inauguration :/,t=>({bg:'green',fr:[{ic:'🏛️',t:'Inauguration',s:t}]})],
+ [/nouveaux équipements du centre d’entraînement/,t=>({bg:'green',fr:[{ic:'🏋️',t:'Centre d’entraînement rénové',s:t}]})],
+ [/^Nouvelle collection/,t=>({bg:'office',fr:[{ic:'👕',t:'Nouveau maillot dévoilé',s:'Les joueurs posent avec la tenue de la saison.'}]})],
+ [/signe ailleurs, faute d’accord/,t=>({bg:'red',fr:[{ic:'📄',t:'Contrat déchiré',s:t}]})],
+ [/^Remontée historique/,t=>({bg:'gold',conf:1,fr:[{ic:'🔥',t:'Remontée historique',s:t,snd:'crowd'}]})],
+ [/^Record : .* victoires de suite/,t=>({bg:'gold',fr:[{ic:'📈',t:'Série record',s:t}]})],
+ [/^Sanction/,t=>({bg:'red',fr:[{ic:'⚖️',t:'Sanction annoncée',s:t}]})],
+ [/est limogé/,t=>({bg:'red',fr:[{ic:'📰',t:'Une de journal',s:t}]})],
+ [/racheté par un milliardaire/,t=>({bg:'night',fr:[{ic:'💰',t:'Rachat d’un club',s:t}]})],
+ [/^Les féminines .* montent/,t=>({bg:'gold',conf:1,fr:[{ic:'🎉',t:'Montée des féminines',s:t}]})],
+ [/^Jubilé : organiser/,t=>({bg:'gold',fr:[{ic:'🎉',t:'Match jubilé',s:'Les anciens du club reviennent fouler la pelouse pour un dernier hommage.',snd:'crowd'}]})],
+ [/^Contrôle antidopage positif/,t=>({bg:'red',fr:[{ic:'🗞️',t:'Les réseaux s’enflamment',s:'L’affaire fait la une de toutes les émissions de football.'}]})]];
+const CSEEN=new WeakSet();let cineInit=false;
+function fiCineScan(){if(!S||!S.news)return;if(!cineInit){S.news.forEach(n=>CSEEN.add(n));cineInit=true;return}const nw=S.news.filter(n=>!CSEEN.has(n));nw.forEach(n=>CSEEN.add(n));
+  nw.reverse().forEach(n=>{for(const [re,mk] of CNEWS)if(re.test(n.t)){try{cine(mk(n.t))}catch(e){}break}})}
+// Fin de saison : titre, montée, relégation, maintien, Europe, récompenses, gala et bilan
+{const _e=endSeason;endSeason=function(){_e();try{const s=S.sum,C=ME(),fr=[],z=S.lg[lk(C.c,C.d)].length;if(!s)return;
+  if(s.pos===1)fr.push({ic:'🏆',t:'Champions !',s:`${cname(S.me)} remporte ${s.league} !`,conf:1,bg:'gold',snd:'fanfare'});
+  if(s.move==='up')fr.push({ic:'🚀',t:'Montée !',s:'Le club monte en division supérieure : la ville est en fête.',conf:1,bg:'gold',snd:'crowd'});
+  else if(s.move==='down')fr.push({ic:'😢',t:'Relégation',s:'Les supporters en larmes applaudissent malgré tout leurs joueurs.',bg:'red'});
+  else if(s.z&&s.pos>=z-3&&s.pos<=z)fr.push({ic:'😮‍💨',t:'Maintien arraché',s:'Le club se sauve au bout du suspense.',bg:'green'});
+  if(s.cup)fr.push({ic:'🥇',t:'Doublé coupe',s:'La coupe nationale trône aussi dans la vitrine.',bg:'gold'});
+  if(S.awards&&S.awards.ballon)fr.push({ic:'⭐',t:'Ballon d’or',s:`${S.awards.ballon} reçoit le Ballon d’or du championnat !`,bg:'gold',conf:1});
+  else if(S.awards&&S.awards.best)fr.push({ic:'🥇',t:'Joueur de la saison',s:`${S.awards.best.n} (note moyenne ${S.awards.best.avg}).`,bg:'blue'});
+  fr.push({ic:'🎩',t:'Gala de fin de saison',s:`${ord(s.pos)} place, ${s.pts} points en ${s.league}.`,bg:'night'});
+  cine({bg:'night',fr})}catch(e){}}}
+{const _n=newSeason;newSeason=function(){_n();try{if(S.over||(S.modal&&S.modal.type==='fired'))return;const v=VST(),c=S.squad.find(p=>p.id===v.capt);cine({bg:'office',fr:[{ic:'📸',t:'Photo officielle',s:`L’effectif ${seasonLbl()} pose autour de ${c?c.n:'son capitaine'}.`},{ic:'✈️',t:'Stage d’été',s:'Direction le stage de préparation, loin des regards.'}]})}catch(e){}}}
+// Premier jour du président
+{const _a=act;act=function(a,v,b){const r=_a(a,v,b);try{if(a==='create'&&S&&S.me!=null&&S.day<3){CQ.length=0;cine({bg:'office',fr:[{ic:'🚗',t:'Premier jour du président',s:`Vous arrivez devant le stade de ${cname(S.me)}.`},{ic:'🤝',t:'Rencontre avec le conseil',s:'Les administrateurs vous présentent les comptes et leurs attentes.'},{ic:'🏟️',t:'Une saison commence',s:'Les supporters attendent beaucoup de leur nouveau président.',snd:'crowd'}]})}
+  if(a==='fcine'){lsS('pdc-cine',cineOff()?'1':'0');toast(cineOff()?'Cinématiques désactivées.':'Cinématiques activées.');fiTools()}
+  if(a==='fsnd'){lsS('pdc-snd',lsG('pdc-snd','0')==='1'?'0':'1');if(lsG('pdc-snd','0')==='1')fiSnd('click');fiTools()}
+  if(a==='ffont'){const z=cl(+lsG('pdc-zoom','1')+(+v),.8,1.3);lsS('pdc-zoom',z.toFixed(2));fiZoom();toast(`Taille du texte : ${Math.round(z*100)} %`)}}catch(e){}return r}}
+// Grands matchs : tunnel, entrée des équipes, hymne
+{const _l=lvStart;lvStart=function(f){const r=_l.apply(this,arguments);try{const eu=['ucl','uel','uecl','sc'].includes(f.comp),dby=S.ven&&S.ven.rival===f.opp;if(eu||dby){cine({bg:'night',fr:[{ic:'🚶',t:'Dans le tunnel',s:`Les joueurs de ${cname(S.me)} et de ${cname(f.opp)} se regardent en silence.`},{ic:'🏟️',t:'Entrée des équipes',s:dby?'Le derby ! Le stade gronde.':'Un soir de coupe d’Europe.',snd:'crowd'}].concat(eu?[{ic:'🎶',t:'L’hymne retentit',s:'Les étoiles tournent au rond central.'}]:S.fiHymn?[{ic:'🎶',t:'L’hymne du club',s:'Tout le stade chante d’une seule voix.'}]:[])})}}catch(e){}return r}}
+// ---------- Sons ----------
+let ACX=null;
+function fiSnd(k){if(lsG('pdc-snd','0')!=='1')return;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();const c=ACX,t=c.currentTime,g=c.createGain();g.connect(c.destination);
+  if(k==='crowd'||k==='groan'){const len=k==='crowd'?2.2:1.1,b=c.createBuffer(1,c.sampleRate*len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);const s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=b;f.type='bandpass';f.frequency.value=k==='crowd'?900:350;f.Q.value=.7;s.connect(f);f.connect(g);g.gain.value=k==='crowd'?.35:.2;s.start(t);return}
+  const notes=k==='fanfare'?[523,659,784,1047]:k==='whistle'?[2200,2200]:[880];notes.forEach((fq,i)=>{const o=c.createOscillator(),gg=c.createGain();o.type=k==='whistle'?'sine':'triangle';o.frequency.value=fq;o.connect(gg);gg.connect(c.destination);const st=t+i*(k==='fanfare'?.14:.22);gg.gain.setValueAtTime(.0001,st);gg.gain.exponentialRampToValueAtTime(.18,st+.02);gg.gain.exponentialRampToValueAtTime(.0001,st+(k==='click'?.08:.2));o.start(st);o.stop(st+.25)})}catch(e){}}
+{const _s=lvSay;lvSay=function(m,t,k){_s(m,t,k);try{if(k==='g'&&/^(BUT|BUUUT)|transforme !$/.test(t))fiSnd('crowd');else if(/^But de /.test(t))fiSnd('groan')}catch(e){}}}
+// ---------- Interface : barre d'outils, taille du texte, raccourcis clavier, nouveautés ----------
+function fiZoom(){try{document.body.style.zoom=lsG('pdc-zoom','1')}catch(e){}}
+function fiTools(){const tb=document.querySelector('.tbr');if(!tb)return;let d=document.getElementById('fitools');if(!d){d=document.createElement('div');d.id='fitools';tb.insertBefore(d,tb.firstChild)}
+  d.innerHTML=`<button class="fit" data-a="fcine" title="Cinématiques ${cineOff()?'désactivées':'activées'}" aria-pressed="${!cineOff()}">${cineOff()?'🎬̸':'🎬'}</button><button class="fit" data-a="fsnd" title="Sons" aria-pressed="${lsG('pdc-snd','0')==='1'}">${lsG('pdc-snd','0')==='1'?'🔊':'🔇'}</button><button class="fit" data-a="ffont" data-v="-0.1" title="Texte plus petit">A−</button><button class="fit" data-a="ffont" data-v="0.1" title="Texte plus grand">A+</button>`}
+{const _r=render;render=function(){_r.apply(this,arguments);try{if(!document.getElementById('fitools'))fiTools();fiCineScan()}catch(e){}}}
+document.addEventListener('keydown',e=>{const tg=e.target,tn=tg&&tg.tagName;if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const cn=document.getElementById('cine');if(cn){if(e.key==='Escape'){CQ.length=0;cineNext();e.preventDefault()}else if(e.key===' '||e.key==='Enter'){cn.click();e.preventDefault()}return}
+  if(tg&&tg.id==='datebox')return;const ov=document.getElementById('ov'),open=ov&&ov.classList.contains('on');
+  if(e.key==='Escape'&&open){const x=ov.querySelector('[data-a=mclose]');if(x){x.click();e.preventDefault()}return}
+  if(open||tn==='BUTTON'||tn==='A')return;
+  if(e.key===' '){const g=document.getElementById('gobtn');if(g){g.click();e.preventDefault()}}else if(e.key==='n'||e.key==='N'){const s=document.getElementById('skipbtn');if(s&&s.style.display!=='none'){s.click();e.preventDefault()}}});
+(()=>{const st=document.createElement('style');st.textContent=`#fitools{display:flex;gap:4px;align-items:center;margin-right:6px}.fit{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 7px;font-size:13px;cursor:pointer;line-height:1}.fit:hover{background:var(--panel)}
+.cine{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;overflow:hidden;animation:cnIn .35s ease}
+.cb-night{background:radial-gradient(circle at 50% 35%,#24324a,#06090f 70%)}.cb-gold{background:radial-gradient(circle at 50% 35%,#c99a1d,#3b2a05 75%)}.cb-red{background:radial-gradient(circle at 50% 35%,#8c2230,#1a0508 75%)}.cb-green{background:radial-gradient(circle at 50% 35%,#1f7a4a,#04140c 75%)}.cb-blue{background:radial-gradient(circle at 50% 35%,#1d4f9c,#050d1d 75%)}.cb-office{background:radial-gradient(circle at 50% 35%,#5a4330,#140d07 75%)}
+.cn-st{text-align:center;max-width:640px;padding:0 24px}.cn-ic{font-size:96px;line-height:1.1;animation:cnPop .6s cubic-bezier(.2,1.6,.4,1)}.cn-t{font-size:30px;font-weight:900;margin-top:14px;letter-spacing:.5px;text-transform:uppercase;animation:cnUp .5s .15s both}.cn-s{font-size:17px;opacity:.9;margin-top:10px;animation:cnUp .5s .35s both}
+.cn-ft{position:absolute;bottom:22px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.cn-dots b{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);margin:0 3px}.cn-dots b.on{background:#fff}
+.cn-b{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer}
+.cn-conf i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:cnFall 2.6s linear infinite}
+@keyframes cnIn{from{opacity:0}to{opacity:1}}@keyframes cnPop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}@keyframes cnUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}@keyframes cnFall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.cine,.cn-ic,.cn-t,.cn-s{animation:none}.cn-conf{display:none}}`;document.head.appendChild(st);fiZoom()})();
+// Écran des nouveautés après la mise à jour
+setTimeout(()=>{if(lsG('pdc-new','')==='fiche-1'||cineOff())return;lsS('pdc-new','fiche-1');cine({bg:'blue',fr:[{ic:'🆕',t:'Quoi de neuf ?',s:'Une grosse mise à jour arrive au club.'},{ic:'💼',t:'Mercato',s:'Ultimatums d’agents, clubs qui bradent, ligues lointaines, retours d’anciens, joueurs blessés à prix réduit…'},{ic:'⚽',t:'Matchs',s:'Penaltys, cartons rouges, VAR, blessures, suspensions, statistiques de tirs.'},{ic:'👥',t:'Effectif',s:'Joueur et but du mois, objectifs individuels, 14 nouveaux événements de vestiaire.'},{ic:'💶',t:'Finances',s:'Valeur du club, clubs les plus riches, assurances, droits à l’image, impôts, fondation, écran géant.'},{ic:'🎬',t:'Cinématiques et réglages',s:'Signatures, trophées, montées, grands matchs. Boutons 🎬 🔊 A− A+ en haut, Espace pour continuer.'}]})},1500);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
