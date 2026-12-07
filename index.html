@@ -351,7 +351,7 @@ const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const NF0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0,useGrouping:'always'}),nf={format:n=>NF0.format(n).replace(/\u202f/g,'\u00a0')};
 const num=n=>nf.format(Math.round(n));
 const eur=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e6)return s+(a/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€';if(a>=1e4)return s+nf.format(a/1e3)+' k€';return s+nf.format(a)+' €'};
 const eur2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -1901,20 +1901,22 @@ function mxReport(p){mxP(p);const k=p.kn||0;if(!k)return '<span class="mut">Pas 
   return `<div>Points forts : <b>${s[sd%s.length]}</b>${k>=2?`, <b>${s[(sd+2)%s.length]}</b>`:''}.${k>=2?` Point faible : ${w[sd%w.length]}.`:''}${k>=2?` Caractère : <b>${PERS[p.pers]}</b>.`:''}${k>=3?` Exigences salariales attendues : environ ${eur(Math.round(wageFor(p)*1.1/50)*50)} / sem.`:''}</div><div class="mut">Connaissance du joueur : ${k}/3 observation${k>1?'s':''}.</div>`}
 // ----- négociation du transfert (achat) -----
 function tnegOpen(p,amt){mxP(p);const X=mxE();if(p.riv==null&&(pval(p)>1.5e6||(p.age<=21&&p.pot>=75))&&Math.random()<.4){p.riv=clubPick(ME().s-3,94);p.rivT=RI(4,9);p.ask=rnd(p.ask*1.08);news(`${cname(p.riv)} est aussi sur ${p.n} : la concurrence fait monter le prix.`)}
-  S.modal={type:'tneg',pid:p.id,o:{now:Math.round(amt||p.ask),inst:0,bon:0,son:0,inc:0,buyb:0},tries:0,msg:''}}
-function tnegVal(p,o){const inc=o.inc?S.squad.find(x=>x.id===o.inc):null,incV=inc?pval(inc)*cl(.6+(inc.ovr-S.clubs[p.club].s+6)/30,.4,.95):0;
-  return {v:o.now+o.inst*.9+o.bon*.45+o.son/100*pval(p)*.6+incV+(o.buyb?p.ask*.05:0),incV,inc}}
+  S.modal={type:'tneg',pid:p.id,o:{tot:Math.round(amt||p.ask),pct:0,yrs:1,now:Math.round(amt||p.ask),inst:0,bon:0,son:0,inc:0,buyb:0},tries:0,msg:''}}
+function tnegSplit(o){if(o.tot==null)return;o.pct=cl(o.pct||0,0,80);o.yrs=cl(o.yrs||1,1,7);o.inst=Math.round(o.tot*o.pct/100);o.now=o.tot-o.inst}
+const tnegDisc=y=>Math.pow(.93,((y||1)+1)/2);
+function tnegVal(p,o){tnegSplit(o);const inc=o.inc?S.squad.find(x=>x.id===o.inc):null,incV=inc?pval(inc)*cl(.6+(inc.ovr-S.clubs[p.club].s+6)/30,.4,.95):0;
+  return {v:o.now+o.inst*tnegDisc(o.yrs)+o.bon*.45+o.son/100*pval(p)*.6+incV+(o.buyb?p.ask*.05:0),incV,inc}}
 function tnegGo(){const M=S.modal,p=byId(S.market,M.pid);if(!p){S.modal=null;return}const o=M.o,{v,inc,incV}=tnegVal(p,o);
-  if(S.money<o.now){toast('Trésorerie insuffisante pour le paiement immédiat.');return}if(o.inst>o.now*1.5){M.msg='Le club refuse d’étaler plus de 60 % du montant.';return}
+  if(S.money<o.now){toast('Trésorerie insuffisante pour le paiement immédiat.');return}
   if(inc&&S.squad.length<=15){toast('Effectif trop réduit pour inclure un joueur.');return}
   M.tries++;const need=p.ask*(p.riv!=null?1.04:1),r=v/need;
-  if(r>=1||(r>=.88&&Math.random()<(r-.88)/.12)){p.agreed=o.now;p.deal={...o,incV:Math.round(incV),incN:inc?inc.n:''};S.modal=null;news(`${cname(p.club)} accepte votre offre pour ${p.n} : ${eur(o.now)} tout de suite${o.inst?', '+eur(o.inst)+' dans un an':''}${o.bon?', '+eur(o.bon)+' de bonus':''}${o.son?', '+o.son+' % à la revente':''}${inc?', '+inc.n+' inclus':''}${o.buyb?', clause de rachat':''}. Place au contrat du joueur.`);ctOpen(p,'buy',o.now);return}
+  if(r>=1||(r>=.88&&Math.random()<(r-.88)/.12)){p.agreed=o.now;p.deal={...o,incV:Math.round(incV),incN:inc?inc.n:''};S.modal=null;news(`${cname(p.club)} accepte votre offre pour ${p.n} : ${eur(o.now)} tout de suite${o.inst?', '+eur(o.inst)+(o.yrs>1?' étalés sur '+o.yrs+' ans':' dans un an'):''}${o.bon?', '+eur(o.bon)+' de bonus':''}${o.son?', '+o.son+' % à la revente':''}${inc?', '+inc.n+' inclus':''}${o.buyb?', clause de rachat':''}. Place au contrat du joueur.`);ctOpen(p,'buy',o.now);return}
   if(M.tries>=3){S.market=S.market.filter(x=>x!==p);S.modal=null;news(`${cname(p.club)} rompt les négociations pour ${p.n}.`);toast('Négociations rompues.');return}
   const gap=need-v,cn=rnd(o.now+gap),alt=rnd(o.now+gap*.6);
   M.msg=`${cname(p.club)} refuse. Contre-proposition : ${eur(cn)} immédiatement, ou ${eur(alt)} immédiatement avec ${eur(rnd(gap*.6))} payés dans un an. ${r>=.9?'Vous êtes tout près.':r>=.75?'L’écart reste raisonnable.':'Vous êtes encore loin.'} Encore ${3-M.tries} proposition${3-M.tries>1?'s':''}.`;M.cn=cn}
 // appliqué à la signature du joueur
 function dealApply(p){const d=p.deal;if(!d)return;const X=mxE();delete p.deal;let tot=d.now;
-  if(d.inst){X.pay.push({n:p.n,club:p.from,amt:d.inst,y:S.year+1});tot+=d.inst}
+  if(d.inst){const n=d.yrs||1;for(let i=1;i<=n;i++)X.pay.push({n:p.n,club:p.from,amt:Math.round(d.inst/n),y:S.year+i,k:i+'/'+n});tot+=d.inst}
   if(d.bon)p.bon={amt:d.bon,need:25,club:p.from};if(d.son)p.sellon={club:p.from,pct:d.son};if(d.buyb)p.buyb={club:p.from,amt:rnd(tot*1.6),until:S.year+2};
   if(d.inc){const x=S.squad.find(y=>y.id===d.inc);if(x){S.squad=S.squad.filter(y=>y!==x);delete S.tl[x.id];S.fy.profit+=d.incV-(x.bk||0);S.fy.sale+=d.incV;ytLeft(x,d.incV,p.from);mxDepart(x);news(`${x.n} part à ${cname(p.from)} dans le cadre de l’échange (valorisé ${eur(d.incV)}).`);tot+=d.incV}}
   p.fee=tot;p.bk=tot;mxRecord('buy',tot,p,p.from)}
@@ -1991,12 +1993,15 @@ function mxShortView(){const L=S.market.filter(p=>p.fol);return `<p class="mut">
 function mxNewsView(){const X=mxE(),C=ME();return `<div class="grid"><div class="card"><h3>Transferts conclus</h3>${X.feed.length?X.feed.slice(0,20).map(f=>`<div class="row"><span><span class="mut">${f.d.slice(8)}/${f.d.slice(5,7)}</span> ${esc(f.t)}</span><b>${eur(f.fee)}</b></div>`).join(''):'<span class="mut">Les transferts entre clubs apparaîtront ici pendant les fenêtres.</span>'}</div>
   <div class="card"><h3>Rumeurs</h3>${X.rum.length?X.rum.slice(0,12).map(r=>`<div><span class="mut">${r.d.slice(8)}/${r.d.slice(5,7)} · ${esc(r.md)}</span><br>${esc(r.t)}</div>`).join(''):'<span class="mut">Aucune rumeur pour l’instant.</span>'}
   <h3 style="margin-top:10px">Records</h3><div class="row"><span>Record de ${esc(CO[C.c].n)}</span><b>${X.lrec[C.c]?eur(X.lrec[C.c]):'—'}</b></div><div class="row"><span>Achat record du club</span><b>${X.crec.buy?eur(X.crec.buy):'—'}</b></div><div class="row"><span>Vente record du club</span><b>${X.crec.sell?eur(X.crec.sell):'—'}</b></div>
-  ${X.pay.length||X.son.length||X.sbon.length?`<h3 style="margin-top:10px">Engagements en cours</h3>${X.pay.map(x=>`<div class="row"><span>${esc(x.n)} : paiement à ${esc(cname(x.club))} (juillet ${x.y})</span><b>−${eur(x.amt)}</b></div>`).join('')}${X.son.map(a=>`<div class="row"><span>${esc(a.n)} : ${a.pct} % à la revente</span><b>suivi</b></div>`).join('')}${X.sbon.map(b=>`<div class="row"><span>${esc(b.n)} : bonus attendu</span><b>+${eur(b.amt)}</b></div>`).join('')}`:''}</div></div>`}
+  ${X.pay.length||X.son.length||X.sbon.length?`<h3 style="margin-top:10px">Engagements en cours</h3>${X.pay.map(x=>`<div class="row"><span>${esc(x.n)} : paiement${x.k?' '+x.k:''} à ${esc(cname(x.club))} (juillet ${x.y})</span><b>−${eur(x.amt)}</b></div>`).join('')}${X.son.map(a=>`<div class="row"><span>${esc(a.n)} : ${a.pct} % à la revente</span><b>suivi</b></div>`).join('')}${X.sbon.map(b=>`<div class="row"><span>${esc(b.n)} : bonus attendu</span><b>+${eur(b.amt)}</b></div>`).join('')}`:''}</div></div>`}
 function tnegView(M){const p=byId(S.market,M.pid);if(!p)return null;const o=M.o,{v,inc}=tnegVal(p,o),need=p.ask*(p.riv!=null?1.04:1),r=v/need;
   const fld=(k,lab,step,hint)=>`<label for="tn-${k}">${lab}</label><input type="number" id="tn-${k}" min="0" step="${step}" value="${o[k]}" data-in="ct" data-v="${k}" style="width:100%">${hint?`<div class="mut">${hint}</div>`:''}`;
   return `<div class="dlg"><div class="hd"><h2>Transfert de ${esc(p.n)}</h2><div class="mut">${POSN[p.pos]} · ${p.age} ans · note ${p.ovr} · ${esc(clubTag(p.club))} · prix demandé ${eur(p.ask)}</div></div><div class="bd">
   ${p.riv!=null?`<div class="alert">${esc(cname(p.riv))} est aussi sur le coup : le dossier peut se conclure ailleurs d’ici ${p.rivT} jour${p.rivT>1?'s':''}.</div>`:''}
-  ${fld('now','Paiement immédiat (€)',10000)}${fld('inst','Paiement différé, versé dans un an (€)',10000,'Le club valorise un peu moins l’argent différé (90 %).')}
+  ${fld('tot','Montant total du transfert (€)',10000)}
+  <label for="tn-pct">Part payée plus tard</label><select id="tn-pct" data-in="ct" data-v="pct">${[0,10,20,30,40,50,60,70,80].map(x=>`<option value="${x}" ${o.pct===x?'selected':''}>${x?x+' %':'Rien : tout payer maintenant'}</option>`).join('')}</select>
+  ${o.pct?`<label for="tn-yrs">Étaler cette part sur</label><select id="tn-yrs" data-in="ct" data-v="yrs">${[1,2,3,4,5,6,7].map(y=>`<option value="${y}" ${o.yrs===y?'selected':''}>${y} an${y>1?'s':''} (${y>1?'un versement chaque juillet jusqu’en '+(S.year+y):'versé en juillet '+(S.year+1)})</option>`).join('')}</select>
+  <div class="card tint" style="gap:4px"><div class="row"><span>Maintenant</span><b>${eur(o.now)}</b></div><div class="row"><span>Puis ${o.yrs>1?'chaque année pendant '+o.yrs+' ans':'dans un an'}</span><b>${eur(Math.round(o.inst/o.yrs))}${o.yrs>1?' / an':''}</b></div><div class="mut">Plus vous étalez longtemps, moins le club vendeur valorise l’argent différé (${Math.round(tnegDisc(o.yrs)*100)} % de sa valeur sur ${o.yrs} an${o.yrs>1?'s':''}).</div></div>`:''}
   ${fld('bon','Bonus après 25 titularisations (€)',10000,'Versé seulement si le joueur s’impose. Le club le valorise à environ 45 %.')}
   <label for="tn-son">Pourcentage à la revente laissé au club</label><select id="tn-son" data-in="ct" data-v="son">${[0,5,10,15,20,30].map(x=>`<option value="${x}" ${o.son===x?'selected':''}>${x} %</option>`).join('')}</select>
   <label for="tn-inc">Joueur inclus dans l’échange</label><select id="tn-inc" data-in="ct" data-v="inc"><option value="0">Aucun</option>${S.squad.filter(x=>!x.loan).map(x=>`<option value="${x.id}" ${o.inc===x.id?'selected':''}>${esc(x.n)} (${x.pos}, ${x.ovr}, ${eur(pval(x))})</option>`).join('')}</select>
@@ -2251,7 +2256,7 @@ function modal(){
     h=`<div class="dlg"><div class="hd"><h2>${title} ${esc(p.n)}</h2><div class="mut">${POSN[p.pos]} · ${p.age} ans · note ${p.ovr} · valeur ${eur(pval(p))}${M.fee?` · indemnité convenue ${eur(M.fee)}`:''}</div></div><div class="bd">
     <div class="card tint" style="gap:4px"><b>Demandes de l’agent</b><div class="row"><span>Salaire</span><b>${eur(d.w)} / sem</b></div><div class="row"><span>Durée souhaitée</span><b>${d.y} an${d.y>1?'s':''}</b></div><div class="row"><span>Prime à la signature</span><b>${eur(d.b)}</b></div>${d.rival?'<div class="neg-v">D’autres clubs sont sur le coup : ses exigences sont plus élevées.</div>':''}<div class="mut">Attractivité de votre club : ${Math.round(d.att*100)} / 100 (division, popularité, Europe).${M.mode==='ext'?` Salaire actuel ${eur(p.w)} / sem.`:''}</div></div>
     ${fld('w','Salaire hebdomadaire (€)',50)}
-    <label for="ct-y">Durée du contrat</label><select id="ct-y" data-in="ct" data-v="y">${[1,2,3,4,5].map(y=>`<option value="${y}" ${o.y===y?'selected':''}>${y} an${y>1?'s':''} (jusqu’en ${S.year+y})</option>`).join('')}</select>
+    <label for="ct-y">Durée du contrat</label><select id="ct-y" data-in="ct" data-v="y">${[1,2,3,4,5,6,7].map(y=>`<option value="${y}" ${o.y===y?'selected':''}>${y} an${y>1?'s':''} (jusqu’en ${S.year+y})</option>`).join('')}</select>
     <label for="ct-rp">Rôle promis</label><select id="ct-rp" data-in="ct" data-v="rp">${RPN.map((n,i)=>`<option value="${i}" ${(o.rp||0)===i?'selected':''}>${n}</option>`).join('')}</select><div class="mut">Une promesse de temps de jeu rassure le joueur, mais il deviendra mécontent si elle n’est pas tenue. Rôle attendu à son niveau : ${RPN[expRole(p)].toLowerCase()}.</div>
     ${fld('b','Prime à la signature (€)',1000,'Versée tout de suite. Une prime plus forte fait accepter un salaire plus bas.')}
     ${fld('gb','Prime par but (€)',100,`Environ ${Math.round(expG(p))} buts attendus par saison.`)}
@@ -2317,7 +2322,7 @@ function act(a,v,b){
   else if(a==='loge'){if(S.stad.loges+4<=S.stad.lv[3]*8&&pay(280000,'Travaux et équipements')){S.stad.loges+=4;news('Quatre nouvelles loges VIP sont livrées en Tribune Ouest.')}}
   else if(a==='upB'){const lv=S.buv.lv;if(lv<5&&pay(BUPG[lv+1],'Travaux et équipements')){S.buv.lv++;news(`Le kiosque ${lv+1} ouvre ses volets. Nouveaux produits disponibles.`)}}
   else if(a==='fv')fv=v;else if(a==='yfiche')S.modal={type:'yf',pid:+v};else if(a==='yevc')yevDo(+v);else if(a==='yopen')yOpen();else if(a==='ytour')yTourn(v==='1');
-  else if(a==='mxfol')mxFol(+v);else if(a==='mxobs')mxObs(+v);else if(a==='mxsearch')mxSearch();else if(a==='mxmis')mxMission(+v);else if(a==='tngo')tnegGo();else if(a==='tncn'){S.modal.o.now=S.modal.cn;delete S.modal.cn;tnegGo()}else if(a==='sngo')snegGo();else if(a==='treq')treqDo(+v);
+  else if(a==='mxfol')mxFol(+v);else if(a==='mxobs')mxObs(+v);else if(a==='mxsearch')mxSearch();else if(a==='mxmis')mxMission(+v);else if(a==='tngo')tnegGo();else if(a==='tncn'){S.modal.o.tot=S.modal.cn;S.modal.o.pct=0;S.modal.o.now=S.modal.cn;delete S.modal.cn;tnegGo()}else if(a==='sngo')snegGo();else if(a==='treq')treqDo(+v);
   else if(a==='rsend')resToggle(+v,1);else if(a==='rback')resToggle(+v,0);else if(a==='ryouth')resYouth(+v);else if(a==='rclose')resClose();
   else if(a==='ytpro')ytOffer(+v);else if(a==='ytstag')ytStag(+v);else if(a==='ytacc')ytAccept(+v);else if(a==='ytref'){S.yt.offs=S.yt.offs.filter(o=>o.id!==+v);toast('Offre refusée.')}
   else if(a==='sign'){const o=byId(S.spon.offers,v);if(o){S.spon.active.push({id:o.id,name:o.name,slot:o.slot,amt:o.amt,bonus:o.bonus,left:o.yrs,d:ME().d});S.spon.offers=S.spon.offers.filter(x=>x!==o);news(`Contrat signé avec ${o.name} : ${eur(o.amt)} par saison pendant ${yrsL(o.yrs)}, soit ${eur(o.amt*o.yrs)} au total.`);if(o.slot==='naming'){S.pop=cl(S.pop-3,5,100);news(`Le stade s’appelle désormais ${o.name} Arena. Les supporters regrettent l’ancien nom.`)}}}
@@ -2350,7 +2355,7 @@ document.addEventListener('change',e=>{const el=e.target,k=el.dataset.in;if(!k)r
   if(k==='su-d'){setup.d=+el.value;return}
   if(k==='bidv'){if(x>=0)bids[v]=x;return}
   if(k==='mxf'){const F=mxE().f;F[v]=v==='pos'?el.value:+el.value;render();return}
-  if(k==='ct'){const M=S.modal;if(M&&M.o&&x>=0)M.o[v]=v==='y'?cl(Math.round(x),1,5):Math.round(x);const id=el.id;render();if($(id))$(id).focus();return}
+  if(k==='ct'){const M=S.modal;if(M&&M.o&&x>=0)M.o[v]=v==='y'?cl(Math.round(x),1,7):Math.round(x);const id=el.id;render();if($(id))$(id).focus();return}
   if(k==='bo')S.buv.on[v]=el.checked?1:0;
   else if(k==='red')S.ven.red=el.checked?1:0;else if(k==='dyn')S.ven.dyn=el.checked?1:0;else if(k==='shut')S.ven.shuttle=el.checked?1:0;else if(k==='uref')S.ven.ultra.ref=el.checked?1:0;else if(k==='pyro')S.ven.ultra.pyro=el.checked?1:0;
   else if(k==='maint')S.ven.maint=+el.value;else if(k==='stew')S.ven.stew=+el.value;
@@ -3502,7 +3507,13 @@ V.boutique=function(){const H=SH(),P=shopParts(),last=H.hist[0],dv=shDv();
   if(alerts.length)h+=`<div class="alert" style="margin-bottom:14px">${alerts.map(esc).join('<br>')}</div>`;
   if(bqt==='vue'){h+=P.steps+shMap()+P.chan;
     const ex=Object.keys(POS).concat('popup').filter(k=>last&&last.ch[k]&&last.ch[k].u);if(ex.length)h+=`<div class="card" style="margin-top:14px"><h3>Autres points de vente · semaine passée</h3>${ex.map(k=>`<div class="row"><span>${SHCH[k]}</span><b>${num(last.ch[k].u)} pièces · ${eur(Math.round(last.ch[k].r))}</b></div>`).join('')}</div>`}
-  else if(bqt==='stock')h+=P.stock+P.misc;
+  else if(bqt==='stock'){h+=P.stock;{    const ev=Object.entries(SHIT).filter(([,I])=>I.ev);
+    h+=`<div class="card" style="margin:14px 0"><h3>Maillots et produits d’événement</h3><div class="mut">Des occasions limitées dans le temps : commandez à temps, mais pas trop. Les invendus ne se vendent plus une fois l’événement passé, sauf à un déstockeur.</div>
+     <div class="scroll"><table><thead><tr><th>Article</th><th>Événement</th><th class="n">Prix</th><th class="n">Stock</th><th class="n">En commande</th><th class="n">Quantité</th><th></th></tr></thead><tbody>${ev.map(([k,I])=>{const it=H.it[k],on=shEvOn(I.ev),pend=it.ord.reduce((a,o)=>a+o.q,0);
+      return `<tr><td><b>${esc(I.n)}</b><div class="mut">coût ${eur(I.c)} · livré en ${I.lead} sem.</div></td><td>${on?`<span class="tag g">${EVN[I.ev]} · ${H.evOn[I.ev]} sem.</span>`:`<span class="tag">${EVN[I.ev]}</span>`}<div class="mut">${EVD[I.ev]}</div></td>
+      <td class="n"><input type="number" min="1" max="400" value="${it.pr}" data-in="bqpr" data-v="${k}" aria-label="Prix ${esc(I.n)}" style="width:5em"> €</td><td class="n">${num(it.st)}</td><td class="n">${pend?num(pend):'—'}</td>
+      <td class="n"><input type="number" min="50" step="50" value="${it.q}" data-in="bqq" data-v="${k}" aria-label="Quantité ${esc(I.n)}" style="width:5.5em"></td>
+      <td><button class="sm" data-a="bqord" data-v="${k}">Commander · ${eur(Math.round(it.q*shUnitCost(k,it.q)))}</button>${!on&&it.st?` <button class="sm" data-a="bqliqi" data-v="${k}">Déstocker · ${eur(Math.round(it.st*I.c*.2))}</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`}h+=P.misc}
   else if(bqt==='maillot'){const O=shDesOpt(),D=H.design&&H.design.y===S.year?H.design:null,E=H.eq,canEq=S.year>=E.until&&shMonth()>=6&&shMonth()<=8;
     h+=`<div class="card" style="margin-bottom:14px"><div class="row"><h3>Design du maillot ${seasonLbl()}</h3>${D?`<span class="tag g">${DES[D.k].n}${D.vote?' · voté par les supporters':''}</span>`:''}</div>
      <div class="mut">${D?`Accueil du public : <b>${D.f>=1.2?'triomphal':D.f>=1.05?'très bon':D.f>=.95?'correct':'mitigé'}</b> (ventes de maillots ×${D.f.toFixed(2)}).`:'Choisissez le design du maillot de la saison : il joue sur toutes les ventes de maillots domicile, extérieur, enfant et floqués. Le succès d’un design ne se découvre qu’après coup. Faire voter les supporters (20 000 €) retient le design préféré du public, réjouit les ultras et donne un petit bonus. Sans choix avant août, le classique est retenu.'}</div>
@@ -3512,13 +3523,7 @@ V.boutique=function(){const H=SH(),P=shopParts(),last=H.hist[0],dv=shDv();
      <div class="mut">Choix l’été, pour deux saisons. Il touche les maillots : prix d’achat, attrait et prime versée chaque semaine. Prime actuelle : <b>${eur(shEqFee())} / sem</b>.</div>
      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${Object.entries(EQ).map(([k,x])=>{const fee=Math.round(40000*S.pop*[1,.35,.12][ME().d]*(.6+.8*cstr(ME().c))/52*x.fee);return `<div class="card tint" style="gap:6px;${E.k===k?'outline:2px solid var(--club)':''}"><b>${x.n}</b><span class="mut">${x.d}</span><div class="row"><span>Prime</span><b>${eur(fee)} / sem</b></div><div class="row"><span>Coût d’un maillot</span><b>${x.cost===1?'normal':'+'+Math.round((x.cost-1)*100)+' %'}</b></div><div class="row"><span>Attrait</span><b>${k==='propre'?'−8 %, puis +4 % par saison':'+'+Math.round((x.dem-1)*100)+' %'}</b></div>${canEq?`<button class="sm" data-a="bqeq" data-v="${k}">Signer</button>`:''}</div>`}).join('')}</div></div>`;
     h+=P.fl;
-    const ev=Object.entries(SHIT).filter(([,I])=>I.ev);
-    h+=`<div class="card"><h3>Maillots et produits d’événement</h3><div class="mut">Des occasions limitées dans le temps : commandez à temps, mais pas trop. Les invendus ne se vendent plus une fois l’événement passé, sauf à un déstockeur.</div>
-     <div class="scroll"><table><thead><tr><th>Article</th><th>Événement</th><th class="n">Prix</th><th class="n">Stock</th><th class="n">En commande</th><th class="n">Quantité</th><th></th></tr></thead><tbody>${ev.map(([k,I])=>{const it=H.it[k],on=shEvOn(I.ev),pend=it.ord.reduce((a,o)=>a+o.q,0);
-      return `<tr><td><b>${esc(I.n)}</b><div class="mut">coût ${eur(I.c)} · livré en ${I.lead} sem.</div></td><td>${on?`<span class="tag g">${EVN[I.ev]} · ${H.evOn[I.ev]} sem.</span>`:`<span class="tag">${EVN[I.ev]}</span>`}<div class="mut">${EVD[I.ev]}</div></td>
-      <td class="n"><input type="number" min="1" max="400" value="${it.pr}" data-in="bqpr" data-v="${k}" aria-label="Prix ${esc(I.n)}" style="width:5em"> €</td><td class="n">${num(it.st)}</td><td class="n">${pend?num(pend):'—'}</td>
-      <td class="n"><input type="number" min="50" step="50" value="${it.q}" data-in="bqq" data-v="${k}" aria-label="Quantité ${esc(I.n)}" style="width:5.5em"></td>
-      <td><button class="sm" data-a="bqord" data-v="${k}">Commander · ${eur(Math.round(it.q*shUnitCost(k,it.q)))}</button>${!on&&it.st?` <button class="sm" data-a="bqliqi" data-v="${k}">Déstocker · ${eur(Math.round(it.st*I.c*.2))}</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`}
+    h+=`<div class="card tint"><div class="row"><span>Les maillots et produits d’événement (derby, Europe, titre, anniversaire) se commandent dans <b>Stocks et commandes</b>.</span><button class="sm" data-a="bqt" data-v="stock">Y aller</button></div></div>`}
   else if(bqt==='reseau'){h+=`<div class="grid" style="margin-bottom:14px">${Object.entries(POS).map(([k,P])=>{const Q=H.pos[k],c=Math.round(P.cost*(k==='etr'?1:dv)/1e4)*1e4,w=last&&last.ch[k];
       return `<div class="card"><div class="row"><h3>${P.n}</h3>${Q?Q.left?'<span class="tag">En travaux</span>':'<span class="tag g">Ouverte</span>':''}</div><div class="mut">${P.d} Loyer et vendeurs ${eur(Math.round(P.rent*(k==='etr'?1:dv)))} / sem. Demande le niveau ${P.lv}${P.pop?` et ${P.pop} de popularité`:''}.</div>
       ${Q&&Q.left?`<div class="mut">Ouverture dans ${Q.left} semaine${Q.left>1?'s':''}.</div>`:''}${Q&&!Q.left&&w?`<div class="row"><span>Semaine passée</span><b>${num(w.u)} pièces · ${eur(Math.round(w.r))}</b></div>`:''}
@@ -6403,6 +6408,193 @@ function m5World(){const M=MJ5(),rk=m5Rank(),h0=CO[ME().c].n,L=S.squad.filter(p=
   return h+'</div>'}
 mjPage('recrut','mercato5','Mercato avancé',m5View);
 mjPage('portail','monde5','Le monde du foot',m5World);
+// ========== Mercato lisible : tableau de bord, onglets groupés, cartes joueurs ==========
+// Couche d'affichage posée par-dessus V.mercato : les règles du mercato ne changent pas.
+let mkView=lsG('pdc-mkview','cards'),mkPos='',mkSort='fit',mkBud=lsG('pdc-mkbud','0')==='1';
+document.head.insertAdjacentHTML('beforeend',`<style>
+td>button.sm{white-space:nowrap}
+.mkdash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,44%),1fr));gap:10px;margin:0 0 14px}
+@media (max-width:600px){.mkt{padding:10px}.mkt .v{font-size:21px}.mkt .s{font-size:12px}.mkbar .lab,.mklegend{display:none}}
+.mkt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:2px;text-align:left;min-height:0;font-weight:400;cursor:default}
+button.mkt{cursor:pointer}
+.mkt .k{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.mkt .v{font:700 26px/1.1 "Saira Condensed",Barlow,sans-serif}
+.mkt .s{font-size:13px;color:var(--mut)}
+.mkt.ok{border-color:color-mix(in srgb,var(--pitch) 55%,var(--line))}
+.mkt.warn{border-color:color-mix(in srgb,#e0a200 60%,var(--line))}
+.mkt.bad{border-color:color-mix(in srgb,var(--neg) 60%,var(--line))}
+.mkprog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.mkprog i{display:block;height:100%;background:var(--pitch)}
+.mkquota{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mut);margin:-4px 0 14px}
+.mkquota b{color:var(--ink)}.mkquota .bad b{color:var(--neg)}
+.mknav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.mkgrp{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.mkgrp>span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:0 8px 0 6px}
+.mkgrp button{border:0;background:transparent;border-radius:10px;min-height:34px;padding:0 11px;font-size:14px}
+.mkgrp button.on{background:var(--club);color:#fff}
+.mkgrp .n{display:inline-block;min-width:1.5em;margin-left:5px;padding:0 5px;border-radius:99px;background:var(--line);font-size:12px;line-height:1.5}
+.mkgrp button.on .n{background:rgba(255,255,255,.25)}
+details.mkhow{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+details.mkhow summary{cursor:pointer;font-weight:600;font-size:14px}
+details.mkhow p{margin:8px 0 2px}
+.mksteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0 4px}
+.mksteps div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.mksteps b{display:block}
+.mkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mkbar .lab{font-size:13px;color:var(--mut);margin:0 2px 0 6px}
+.mkbar button.sm{border-radius:99px}
+.mkbar .sp{flex:1}
+.mkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.mkc{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px;position:relative}
+.mkc.hot{border-color:color-mix(in srgb,var(--pitch) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--pitch) 30%,transparent)}
+.mkc.dim{opacity:.62}
+.mkhd{display:flex;gap:12px;align-items:flex-start}
+.mkn{flex:none;width:56px;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 26px/1 "Saira Condensed",Barlow,sans-serif;color:#fff;background:#5b6573}
+.mkn small{font:600 10px Barlow,sans-serif;opacity:.85;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.mkn.t4{background:linear-gradient(135deg,#d9a520,#b07a00)}.mkn.t3{background:linear-gradient(135deg,#2e9b55,#1d7340)}.mkn.t2{background:linear-gradient(135deg,#2f6fc0,#204f8c)}
+.mkid{flex:1;display:flex;flex-direction:column;gap:2px}
+.mkid b{font-size:17px;line-height:1.2}
+.mkid .mut{font-size:13px}
+.mkfol{flex:none;min-height:36px;width:36px;padding:0;border-radius:99px;font-size:18px;line-height:1}
+.mkfol.on{color:#e0a200;border-color:#e0a200}
+.mkpot{font-size:13px;color:var(--mut)}
+.mkpot .tr{position:relative;height:8px;border-radius:99px;background:var(--line);margin:4px 0 3px;overflow:hidden}
+.mkpot .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--ink);opacity:.75}
+.mkpot .tr u{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--pitch);opacity:.7}
+.mkchips{display:flex;flex-wrap:wrap;gap:5px}
+.mkchips .tag.o{background:color-mix(in srgb,#e0a200 20%,transparent);color:light-dark(#8a5d00,#ffcf5a)}
+.mkchips .tag.r{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
+.mkmoney{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mkmoney div{background:var(--panel);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column}
+.mkmoney small{font-size:12px;color:var(--mut)}
+.mkmoney b{font:700 20px/1.15 "Saira Condensed",Barlow,sans-serif}
+.mkmoney b em{font:500 12px Barlow,sans-serif;color:var(--mut);font-style:normal}
+.mkmoney .no b{color:var(--neg)}
+.mkc details{font-size:13px}.mkc details summary{cursor:pointer;color:var(--mut)}
+.mknote{font-size:13px;color:var(--mut)}
+.mkact{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.mkact>button{flex:1 1 auto}.mkact>button:first-child{flex:0 0 auto}
+.mkact .pri{flex:1 1 100%;min-height:42px;font-size:15px}
+.mkoff{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mkoff .gauge{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.mkoff .gb{height:8px;border-radius:99px;background:var(--line);position:relative;overflow:visible}
+.mkoff .gb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.mkoff .gb b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.mklegend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin:-4px 0 12px}
+.mklegend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+</style>`);
+const MKG=[['Acheter',[['buy','Joueurs repérés'],['search','Recherche'],['short','Suivis'],['libres','Libres'],['loan','Prêts']]],
+ ['Vendre',[['offers','Offres reçues'],['list','Mes joueurs en vente']]],
+ ['Préparer',[['plan','Plan de recrutement'],['cmp','Comparateur'],['reseau','Réseau'],['news','Actualité'],['bilan','Bilans']]]];
+const MKST={G:1,D:4,M:4,A:2};
+function mkCount(k){const Z=MZ();return k==='short'?S.market.filter(p=>p.fol).length:k==='libres'?S.market.filter(p=>p.club==null).length:k==='offers'?S.offers.length:k==='list'?Object.keys(S.tl).length:k==='cmp'?Z.cmp.length:k==='buy'?S.market.length:0}
+function mkNav(){return `<nav class="mknav" aria-label="Rubriques du mercato">${MKG.map(([g,L])=>`<div class="mkgrp"><span>${g}</span>${L.map(([k,n])=>{const c=mkCount(k);return `<button class="${mv===k?'on':''}" data-a="mv" data-v="${k}" ${mv===k?'aria-current="page"':''}>${n}${c&&k!=='buy'?`<span class="n">${c}</span>`:''}</button>`}).join('')}</div>`).join('')}</nav>`}
+// jours restants dans la fenêtre (ou avant sa réouverture)
+function mkWinDays(){const o=winOpen();let i=S.day,n=0;while(i<S.cal.length&&WINDOW(S.cal[i].date)===o){i++;n++}return i<S.cal.length||o?n:null}
+function mkBudget(){const Z=MZ();return Z.win?{v:mzAvail(),l:'Enveloppe restante',s:'Budget accordé par le conseil pour cette fenêtre'}:{v:S.money,l:'Trésorerie',s:'Le conseil fixe une enveloppe à l’ouverture'}}
+function mkDash(){const o=winOpen(),d=mkWinDays(),B=mkBudget(),N=mzNeeds()[0],full=S.squad.length>=65;
+  const len=+S.cal[S.day].date.slice(5,7)===1?31:62,pct=o&&d!=null?Math.max(4,Math.min(100,d/len*100)):0;
+  const hg=S.squad.filter(p=>!p.loan&&fiHG(p)).length,ne=fiNonEU(),eng=CO[ME().c].n==='Angleterre';
+  return `<div class="mkdash">
+   <div class="mkt ${B.v>0?'':'bad'}"><span class="k">💶 ${B.l}</span><span class="v">${eur(B.v)}</span><span class="s">${B.s}</span></div>
+   <div class="mkt ${o?(d!=null&&d<=5?'warn':'ok'):''}"><span class="k">⏳ Fenêtre des transferts</span><span class="v">${o?(d!=null?(d<=1?'Dernier jour':d+' jours restants'):'Ouverte'):'Fermée'}</span><span class="s">${o?'Vous pouvez acheter, vendre et prêter':d!=null?'Réouverture dans '+d+' jours · les joueurs libres restent possibles':esc(winLabel())}</span>${o?`<div class="mkprog"><i style="width:${pct}%"></i></div>`:''}</div>
+   <button class="mkt ${full?'bad':N&&N.pr>40?'warn':'ok'}" data-a="mv" data-v="plan"><span class="k">👥 Effectif</span><span class="v">${S.squad.length} / 65</span><span class="s">${full?'Effectif complet : vendez avant d’acheter':N&&N.pr>15?'Poste à renforcer : <b>'+POSN[N.pos].toLowerCase()+'</b>':'Effectif équilibré'}</span></button>
+   <button class="mkt ${S.offers.length?'warn':''}" data-a="mv" data-v="offers"><span class="k">📨 Offres pour vos joueurs</span><span class="v">${S.offers.length}</span><span class="s">${S.offers.length?'À traiter avant expiration':'Aucune pour l’instant'}</span></button>
+  </div>
+  <div class="mkquota"><span class="${hg<4?'bad':''}">Formés localement <b>${hg} / 4 min.</b> ${hg<4?'⚠':'✓'}</span><span class="${!eng&&ne>FILIM?'bad':''}">Extra-communautaires <b>${ne}${eng?'':' / '+FILIM}</b>${eng?' (permis de travail)':ne>FILIM?' ⚠':' ✓'}</span><button class="sm" data-a="fiauto" ${o?'':'disabled'} title="Achète et vend automatiquement selon les besoins de l’effectif">🤖 Mercato automatique</button></div>`}
+// lecture rapide d'un joueur
+function mkTier(o){const C=ME(),d=o-lgMean(C.c,C.d);return d>=8?4:d>=2?3:d>=-4?2:1}
+function mkFit(p){const L=S.squad.filter(x=>x.pos===p.pos&&!x.gone).map(x=>x.ovr).sort((a,b)=>b-a),k=MKST[p.pos]||2,st=L[k-1],bn=L[2*k-1];
+  if(st==null||p.ovr>st)return {k:3,t:'Titulaire chez vous',c:'g',d:st==null?'':`${p.ovr} contre ${st} pour votre titulaire le plus faible`};
+  if(bn==null||p.ovr>bn)return {k:2,t:'Bon remplaçant',c:'o',d:`Vos titulaires au poste : ${st} et plus`};
+  return {k:1,t:'Pas mieux que vos joueurs',c:'',d:`Vos titulaires au poste : ${st} et plus`}}
+function mkCost(p){return p.club==null||p.pre?0:p.agreed||p.ask||0}
+function mkDeal(p){if(p.club==null)return {t:'Libre : pas d’indemnité',c:'g'};if(p.pre)return {t:'Pré-contrat : gratuit',c:'g'};const r=mkCost(p)/Math.max(1,pval(p));return r<=.97?{t:'Bonne affaire',c:'g'}:r<=1.25?{t:'Prix normal',c:''}:{t:'Cher',c:'r'}}
+function mkScore(p){const f=mkFit(p).k,dl=mkDeal(p).c==='g'?1:mkDeal(p).c==='r'?-1:0,N=mzNeeds().find(x=>x.pos===p.pos);return f*100+(N?N.pr:0)+dl*15+(p.hi||p.ovr)*.5}
+function mkCard(p,ctx){mxP(p);const C=p.club!=null?S.clubs[p.club]:null,fl=C?flag(CO[C.c].n):'🆓',fit=mkFit(p),dl=mkDeal(p),cost=mkCost(p),B=mkBudget(),aff=cost<=Math.max(0,B.v),full=S.squad.length>=65,wo=winOpen();
+  const lo=p.lo??p.ovr,hi=p.hi??p.ovr,sc=x=>Math.max(0,Math.min(100,(x-35)/60*100));
+  const tags=[`<span class="tag ${fit.c}" title="${esc(fit.d)}">${fit.k===3?'⭐ ':''}${fit.t}</span>`,`<span class="tag ${dl.c}">${dl.t}</span>`];
+  if(p.urg)tags.push('<span class="tag r">Urgent</span>');if(p.riv!=null)tags.push(`<span class="tag o">Convoité par ${esc(cname(p.riv))}</span>`);
+  if(p.pre)tags.push('<span class="tag">Fin de contrat en juin</span>');if(p.agreed)tags.push(`<span class="tag g">Indemnité acceptée · ${eur(p.agreed)}</span>`);
+  if(p.vet)tags.push('<span class="tag">Vétéran · mentor</span>');if(p.trialOk)tags.push('<span class="tag g">Essai concluant</span>');if(p.trial)tags.push(`<span class="tag">À l’essai (J−${Math.max(0,p.trial-S.day)})</span>`);
+  const sal=ctx==='free'?Math.round(wageFor(p)*1.1*mzPf(p,'free')*(p.vet?1.2:1)/50)*50:p.w;
+  const price=ctx==='free'?(p.indem?eur(p.indem):'0 €'):p.club==null?'0 €':p.pre?'0 €':eur(cost);
+  const blocked=full||(p.club!=null&&!p.pre&&(!wo||S.ban));
+  const why=full?'Effectif complet (65 joueurs)':p.club!=null&&!p.pre&&!wo?'Fenêtre fermée : suivez-le en attendant':p.club!=null&&!p.pre&&S.ban?'Recrutement interdit':'';
+  const main=p.club==null?'Négocier':p.pre?'Proposer un pré-contrat':p.agreed?'Finaliser le contrat':'Faire une offre';
+  const obs=p.kn>=3?'':`<button class="sm" data-a="mxobs" data-v="${p.id}" ${p.obs||S.money<5000?'disabled':''} title="Le recruteur l’observe une semaine : potentiel plus précis, points forts, caractère">${p.obs?'🔍 En cours':'🔍 Observer · 5 k€'}</button>`;
+  const trial=ctx==='free'?`<button class="sm" data-a="mztrial" data-v="${p.id}" ${p.trial||p.trialOk||S.money<5000?'disabled':''} title="Une semaine d’essai révèle son vrai niveau">Essai · 5 k€</button>`:'';
+  return `<article class="mkc ${fit.k===3&&aff?'hot':''} ${mkBud&&!aff?'dim':''}">
+   <div class="mkhd"><div class="mkn t${mkTier(p.ovr)}" title="Note actuelle">${p.ovr}<small>note</small></div>
+    <div class="mkid"><b>${esc(p.n)}</b><span class="mut"><span class="pos ${p.pos}">${p.pos}</span> ${POSN[p.pos]} · ${p.age} ans</span><span class="mut">${fl} ${esc(clubTag(p.club))}</span></div>
+    <button class="mkfol ${p.fol?'on':''}" data-a="mxfol" data-v="${p.id}" title="${p.fol?'Ne plus suivre':'Suivre ce joueur'}" aria-label="${p.fol?'Ne plus suivre':'Suivre'}">${p.fol?'★':'☆'}</button></div>
+   <div class="mkpot"><div class="tr"><u style="left:0;width:${sc(hi)}%"></u><i style="width:${sc(p.ovr)}%"></i></div>${hi>p.ovr?`Peut progresser jusqu’à <b>${lo===hi?hi:lo+'–'+hi}</b>${p.kn>=3?'':' (estimation)'}`:'A atteint son meilleur niveau'}</div>
+   <div class="mkchips">${tags.join('')}</div>
+   <div class="mkmoney"><div class="${aff?'':'no'}"><small>${ctx==='free'?'Indemnité':'Prix'}</small><b>${price}</b>${aff?'':'<small>au-dessus du budget</small>'}</div><div><small>Salaire</small><b>${eur(sal)} <em>/ sem.</em></b><small>≈ ${eur(sal*52)} / an</small></div></div>
+   ${p.src?`<div class="mknote">${esc(p.src)}</div>`:''}
+   <details><summary>Rapport du recruteur</summary>${mxReport(p)}</details>
+   ${why?`<div class="mknote">${why}</div>`:''}
+   <div class="mkact">${mzCmpBtn(p.id)}${obs}${trial}<button class="pri sm" data-a="bid" data-v="${p.id}" ${blocked?'disabled':''}>${main}</button></div></article>`}
+function mkOffers(){if(!S.offers.length)return '<p class="mut">Aucune offre en cours. Mettez un joueur en vente (Effectif, bouton « Vendre ») pour attirer des acheteurs.</p>';
+  return `<div class="mkoff">${S.offers.map(o=>{const p=S.squad.find(x=>x.id===o.pid);if(!p)return '';const v=Math.max(1,pval(p)),r=o.amt/v,L=S.squad.filter(x=>x.pos===p.pos&&x!==p).map(x=>x.ovr).sort((a,b)=>b-a),k=MKST[p.pos]||2,starter=L.length<k||p.ovr>L[k-1];
+   const vd=r>=1.2?{t:'Très bonne offre',c:'g'}:r>=.95?{t:'Offre correcte',c:''}:{t:'Offre basse',c:'r'},col=r>=1.2?'var(--pitch)':r>=.95?'#2f6fc0':'var(--neg)',pl=o.amt-(p.bk||0);
+   return `<article class="mkc"><div class="mkhd"><div class="mkn t${mkTier(p.ovr)}">${p.ovr}<small>note</small></div><div class="mkid"><b>${esc(p.n)}</b><span class="mut"><span class="pos ${p.pos}">${p.pos}</span> ${POSN[p.pos]} · ${p.age} ans</span><span class="mut">Intéresse <b>${esc(clubTag(o.club))}</b></span></div></div>
+    <div class="mkchips"><span class="tag ${vd.c}">${vd.t}</span>${starter?'<span class="tag o">Titulaire : son départ affaiblit l’équipe</span>':'<span class="tag">Pas titulaire</span>'}${o.spont?'<span class="tag">Offre spontanée</span>':''}<span class="tag ${o.exp<=2?'r':''}">Expire dans ${o.exp} j</span></div>
+    <div class="mkmoney"><div><small>Offre</small><b>${eur(o.amt)}</b></div><div><small>Sa valeur</small><b>${eur(v)}</b><small>${r>=1?'+':'−'}${Math.abs(Math.round((r-1)*100))} % ${r>=1?'au-dessus':'en dessous'}</small></div></div>
+    <div><div class="gauge"><span>0</span><span>valeur</span><span>2 × valeur</span></div><div class="gb"><i style="width:${Math.min(100,r*50)}%;background:${col}"></i><b style="left:50%"></b></div></div>
+    <div class="mknote">Bénéfice pour le club : <b>${sg(pl)}</b> par rapport à son prix d’achat.</div>
+    <div class="mkact"><button class="sm" data-a="oref" data-v="${o.id}">Refuser</button><button class="sm" data-a="oneg" data-v="${o.id}" ${o.neg?'disabled':''} title="Peut faire monter l’offre… ou faire fuir l’acheteur">${o.neg?'Déjà négociée':'Négocier'}</button><button class="pri sm" data-a="oacc" data-v="${o.id}">Accepter ${eur(o.amt)}</button></div></article>`}).join('')}</div>`}
+function mkCards(L,ctx,emp){return L.length?`<div class="mkgrid">${L.map(p=>mkCard(p,ctx)).join('')}</div>`:`<p class="mut">${emp}</p>`}
+function mkBar(){const P=[['','Tous'],['G','Gardiens'],['D','Défenseurs'],['M','Milieux'],['A','Attaquants']],T=[['fit','Les plus utiles'],['ovr','Meilleure note'],['pot','Potentiel'],['cheap','Moins chers'],['young','Plus jeunes']];
+  return `<div class="mkbar"><span class="lab">Poste</span>${P.map(([k,n])=>`<button class="sm ${mkPos===k?'pri':''}" data-a="mkpos" data-v="${k}">${n}</button>`).join('')}
+   <span class="lab">Trier</span>${T.map(([k,n])=>`<button class="sm ${mkSort===k?'pri':''}" data-a="mksort" data-v="${k}">${n}</button>`).join('')}
+   <button class="sm ${mkBud?'pri':''}" data-a="mkbud">${mkBud?'✓ ':''}Dans mon budget</button><span class="sp"></span>
+   <button class="sm" data-a="mkview" data-v="table" title="Afficher l’ancien tableau détaillé">☰ Tableau</button></div>
+   <div class="mklegend"><span>Couleur de la note, comparée à votre division :</span><span><i style="background:#c99212"></i>vedette</span><span><i style="background:#2e9b55"></i>au-dessus</span><span><i style="background:#2f6fc0"></i>dans la moyenne</span><span><i style="background:#5b6573"></i>en dessous</span></div>`}
+function mkSorted(L){const B=mkBudget().v;L=L.filter(p=>!mkPos||p.pos===mkPos);if(mkBud)L=L.filter(p=>mkCost(p)<=B);
+  const f={fit:p=>-mkScore(p),ovr:p=>-p.ovr,pot:p=>-(p.hi||p.ovr),cheap:p=>mkCost(p),young:p=>p.age}[mkSort]||(p=>0);return [...L].sort((a,b)=>f(a)-f(b))}
+const MKHOW=`<details class="mkhow"><summary>ℹ️ Comment se passe un transfert ?</summary><div class="mksteps">
+ <div><b>1. Repérez</b>Suivez (☆) et observez (🔍) les joueurs qui vous intéressent. L’observation rend le potentiel plus précis.</div>
+ <div><b>2. Négociez avec le club</b>Au prix demandé, c’est accepté. Jusqu’à 15 % en dessous, c’est possible. Plus bas, il refuse. Trois essais.</div>
+ <div><b>3. Convainquez le joueur</b>Salaire, durée, primes et clause libératoire. Ensuite il signe.</div></div>
+ <p class="mut">Les joueurs libres se négocient à tout moment. Dès le 1er janvier, un joueur en fin de contrat peut signer un pré-contrat gratuit et arrive le 1er juillet. Un meilleur recruteur (staff) trouve de meilleurs joueurs.</p></details>`;
+const mkHowP=t=>`<details class="mkhow"><summary>ℹ️ Comment ça marche ?</summary><p class="mut">${t}</p></details>`;
+// les listes « Recherche », « Suivis » et « Plan » passent aussi en cartes
+{const _r=mxRows;mxRows=function(L,emp){return mkView==='table'?_r(L,emp):mkCards(L,'mkt',emp)}}
+{const _v=V.mercato;V.mercato=function(){let h=_v.apply(this,arguments);try{
+  // tableau de bord à la place de la barre des quotas
+  h=h.replace(/<div class="card tint" style="margin:0 0 12px;flex-direction:row[^"]*">[\s\S]*?data-a="fiauto"[\s\S]*?<\/button><\/div>/,'');
+  // onglets groupés
+  h=h.replace(/<div class="presets" style="margin-bottom:14px">[\s\S]*?<\/div>/,mkDash()+mkNav());
+  // longs textes d'aide repliés
+  if(mv==='buy')h=h.replace(/<p class="mut">Joueurs repérés par[\s\S]*?<\/p>/,MKHOW);
+  else h=h.replace(/(<\/nav>)<p class="mut">([\s\S]{140,}?)<\/p>/,(m,a,t)=>a+mkHowP(t));
+  if(mkView!=='table'){
+   if(mv==='buy'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Poste</th><th>Joueur</th><th>Club</th><th class="n">Âge</th><th class="n">Note</th><th class="n">Potentiel estimé</th><th class="n">Valeur</th>');
+    const j=i<0?-1:h.indexOf('</tbody></table></div>',i);
+    if(j>0){const L=mkSorted(S.market);h=h.slice(0,i)+mkBar()+mkCards(L,'buy',S.market.length?'Aucun joueur ne correspond à ces filtres.':'Aucun joueur repéré : envoyez le recruteur en tournée.')+h.slice(j+22)}
+    h=h.replace('<p><button data-a="mref"','<p style="margin-top:14px"><button data-a="mref"')}
+   if(mv==='offers'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Joueur</th><th>Club acheteur</th>'),j=i<0?-1:h.indexOf('</tbody></table></div>',i);if(j>0)h=h.slice(0,i)+mkOffers()+h.slice(j+22)}
+   if(mv==='libres'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Poste</th><th>Joueur</th><th class="n">Âge</th><th class="n">Note</th><th class="n">Potentiel estimé</th><th class="n">Salaire attendu</th>'),j=i<0?-1:h.indexOf('</tbody></table></div>',i);
+    if(j>0)h=h.slice(0,i)+mkCards(S.market.filter(p=>p.club==null),'free','')+h.slice(j+22)}
+   if(mv==='short'||mv==='search'||mv==='plan'||mv==='libres')h=h.replace('<div class="mkgrid">',`<div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="sm" data-a="mkview" data-v="table">☰ Tableau</button></div><div class="mkgrid">`)}
+  else if(['buy','short','search','plan','libres'].includes(mv))h=h.replace('</nav>','</nav><div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="sm pri" data-a="mkview" data-v="cards">▦ Revenir aux cartes</button></div>');
+  }catch(e){console.error(e)}return h}}
+{const _a=act;act=function(a,v,b){if(a==='mkpos'){mkPos=v||'';render();return}if(a==='mksort'){mkSort=v;render();return}if(a==='mkbud'){mkBud=!mkBud;lsS('pdc-mkbud',mkBud?'1':'0');render();return}if(a==='mkview'){mkView=v;lsS('pdc-mkview',v);render();return}return _a.apply(this,arguments)}}
+// ========== Grands nombres lisibles dans les champs de saisie (1 700 000 au lieu de 1700000) ==========
+// Les champs numériques entiers passent en texte formaté avec des espaces ; leur .value renvoie toujours le nombre brut.
+{const NV=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ const raw=s=>{s=String(s??'');const neg=/^\s*[-−]/.test(s),d=s.replace(/[^\d]/g,'');return d?(neg?'-':'')+d:(neg?'-':'')};
+ const fmt=s=>{const r=raw(s);if(r===''||r==='-')return r;return (r[0]==='-'?'-':'')+r.replace('-','').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+ const conv=el=>{const st=el.getAttribute('step');if(st&&st!=='any'&&!Number.isInteger(+st))return;if(st==='any')return;const v=NV.get.call(el);
+  el.dataset.fmt='1';el.type='text';el.inputMode='numeric';el.autocomplete='off';
+  Object.defineProperty(el,'value',{configurable:true,get(){return raw(NV.get.call(this))},set(x){NV.set.call(this,fmt(x))}});NV.set.call(el,fmt(v))};
+ const scan=r=>{(r.querySelectorAll?r:document).querySelectorAll('input[type=number]:not([data-fmt])').forEach(conv)};
+ document.addEventListener('input',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.fmt)return;const s=NV.get.call(el),c=el.selectionStart??s.length,nd=s.slice(0,c).replace(/[^\d]/g,'').length,f=fmt(s);
+  if(f!==s){NV.set.call(el,f);let i=0,k=0;while(i<f.length&&k<nd){if(/\d/.test(f[i]))k++;i++}try{el.setSelectionRange(i,i)}catch(x){}}},true);
+ document.addEventListener('keydown',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.fmt||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+  const st=+(el.getAttribute('step')||1)||1,mn=el.hasAttribute('min')?+el.getAttribute('min'):-Infinity,mx=el.hasAttribute('max')?+el.getAttribute('max'):Infinity;
+  const n=Math.min(mx,Math.max(mn,(+el.value||0)+(e.key==='ArrowUp'?st:-st)));el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))},true);
+ new MutationObserver(()=>scan(document)).observe(document.documentElement,{childList:true,subtree:true});scan(document)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
