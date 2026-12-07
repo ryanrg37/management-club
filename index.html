@@ -5263,38 +5263,66 @@ document.body.classList.toggle('fi-bg',lsG('pdc-bg','0')==='1');
 document.head.insertAdjacentHTML('beforeend',`<style>body.fi-bg{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.75)),url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300"><path d="M0 300V170Q400 40 800 170V300Z" fill="#334155"/><path d="M60 300V190Q400 90 740 190V300Z" fill="#1e293b"/><rect x="120" y="230" width="560" height="70" fill="#166534"/><g fill="#fde68a"><circle cx="90" cy="70" r="10"/><circle cx="710" cy="70" r="10"/></g><path d="M90 70L60 300M710 70L740 300" stroke="#475569" stroke-width="6"/></svg>')}");background-size:cover;background-attachment:fixed;background-position:center bottom}.fiheat{margin-top:10px}</style>`);
 // Partage d'un résumé de la partie (paramètres)
 {const _f=fiSettings;fiSettings=function(){_f.apply(this,arguments);try{const p=document.querySelector('#fiset .fisetp');if(p&&!p.querySelector('[data-fishare]')){p.insertAdjacentHTML('beforeend','<h3>Partager</h3><button class="sm" data-fishare="1">📤 Partager un résumé de ma partie</button>');p.querySelector('[data-fishare]').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const C=ME(),H=(S.honours||[]).filter(h=>h.id===S.me).length,tx=`Président de Club : je dirige ${cname(S.me)} (${CO[C.c].n}, D${C.d+1}), ${myRank()}e en ${seasonLbl()}. ${H} trophée(s), trésorerie ${eur(S.money)}. Qui fait mieux ?`;if(navigator.share)navigator.share({title:'Président de Club',text:tx}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(tx).then(()=>toast('Résumé copié.'),()=>toast(tx));else toast(tx)})}}catch(e){}}}
-// ===== Lot 13 : fiche de n'importe quel club (effectif, renseignements, liste de souhaits, offres) =====
+// ===== Lot 13 : fiche de n'importe quel club (pros, réserve, jeunes : renseignements, liste de souhaits, offres) =====
 function fiClRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function fiClHash(s){let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return h}
-// joueurs d'un club : vrai effectif si connu, sinon effectif généré une fois pour toutes
-function fiClList(id){const c=S.clubs[id];if(!c)return [];const mine=new Set(S.squad.map(p=>p.n));let L=[];
-  const r=rosterOf(c.n);if(r.length>=11)L=r.map(x=>({n:x.n,pos:x.pos,age:rpAge(x),ovr:x.ovr,pot:Math.max(x.ovr,x.pot-(S.year-2026)),real:1}));
-  else{S.fiCS=S.fiCS||{};if(!S.fiCS[id]||S.fiCS[id].y!==S.year){const g=fiClRng(fiClHash(c.n)+S.year*97),P=['G','G','D','D','D','D','D','D','D','M','M','M','M','M','M','M','A','A','A','A','A','A'],old=S.fiCS[id]&&S.fiCS[id].p||[];
-    const pl=old.length?old.map(x=>({...x,age:x.age+1,ovr:Math.round(cl(x.age<24?x.ovr+g()*4:x.age>30?x.ovr-g()*3:x.ovr+g()*2-1,35,95))})).filter(x=>x.age<=36):[];
-    while(pl.length<22){const pos=P[pl.length%P.length],age=Math.round(18+g()*16),ovr=Math.round(cl(c.s+(g()-.6)*16,35,95)),pot=age<22?ovr+Math.round(g()*18):age<26?ovr+Math.round(g()*6):ovr;pl.push({n:FN[Math.floor(g()*FN.length)]+' '+LN[Math.floor(g()*LN.length)],pos,age,ovr,pot})}
-    pl.forEach(x=>x.pot=Math.max(x.ovr,x.pot));S.fiCS[id]={y:S.year,p:pl}}L=S.fiCS[id].p.map(x=>({...x}))}
-  L=L.filter(x=>!mine.has(x.n));
-  S.market.filter(p=>p.club===id).forEach(p=>{const i=L.findIndex(x=>x.n===p.n);if(i>=0)L[i].m=p;else L.push({n:p.n,pos:p.pos,age:p.age,ovr:p.ovr,pot:p.pot,m:p})});
-  L.forEach(x=>{if(!x.m)x.m=S.market.find(p=>p.n===x.n&&p.club===id)});
+const FICLK={pro:'Équipe première',res:'Réserve',jeu:'Jeunes (U19)'};
+// génère une équipe (une fois par saison, les joueurs vieillissent d'une saison à l'autre)
+function fiClGen(id,k){const c=S.clubs[id];S.fiCS=S.fiCS||{};const key=k==='pro'?id:k+id;const P=k==='jeu'?['G','D','D','D','D','M','M','M','M','A','A','A','A','D','M','A']:['G','G','D','D','D','D','D','D','D','M','M','M','M','M','M','M','A','A','A','A','A','A'];
+  const n=k==='pro'?22:k==='res'?18:16,amin=k==='pro'?18:k==='res'?17:15,amax=k==='pro'?34:k==='res'?22:18;
+  if(!S.fiCS[key]||S.fiCS[key].y!==S.year){const g=fiClRng(fiClHash(c.n+k)+S.year*97),old=S.fiCS[key]&&S.fiCS[key].p||[];
+    const pl=old.map(x=>({...x,age:x.age+1,ovr:Math.round(cl(x.age<24?x.ovr+g()*(k==='jeu'?7:4):x.age>30?x.ovr-g()*3:x.ovr+g()*2-1,28,95)),kn:0})).filter(x=>x.age<=amax);
+    while(pl.length<n){const pos=P[pl.length%P.length],age=Math.round(amin+g()*(amax-amin));let ovr,pot;
+      if(k==='jeu'){pot=Math.round(cl(c.s-4+(g()-.5)*30,42,96));ovr=Math.round(cl(pot*(.48+g()*.16)+(age-15)*2,28,66))}
+      else if(k==='res'){ovr=Math.round(cl(c.s-12+(g()-.5)*14,32,85));pot=ovr+Math.round(g()*(age<20?18:10))}
+      else{ovr=Math.round(cl(c.s+(g()-.6)*16,35,95));pot=age<22?ovr+Math.round(g()*18):age<26?ovr+Math.round(g()*6):ovr}
+      pl.push({n:FN[Math.floor(g()*FN.length)]+' '+LN[Math.floor(g()*LN.length)],pos,age,ovr,pot})}
+    pl.forEach(x=>x.pot=Math.max(x.ovr,x.pot));S.fiCS[key]={y:S.year,p:pl}}return S.fiCS[key].p}
+function fiClList(id,k){k=k||'pro';const c=S.clubs[id];if(!c)return [];const mine=new Set([...S.squad,...S.acad.y].map(p=>p.n));let L=[];
+  if(k==='pro'){const r=rosterOf(c.n);if(r.length>=11)L=r.map(x=>({n:x.n,pos:x.pos,age:rpAge(x),ovr:x.ovr,pot:Math.max(x.ovr,x.pot-(S.year-2026)),real:1}))}
+  if(!L.length)L=fiClGen(id,k).map(x=>({...x}));
+  L=L.filter(x=>!mine.has(x.n)&&!(S.fiClGone||[]).includes(x.n));
+  if(k!=='jeu'){S.market.filter(p=>p.club===id&&(p.fiK||'pro')===k).forEach(p=>{const i=L.findIndex(x=>x.n===p.n);if(i>=0)L[i].m=p;else L.push({n:p.n,pos:p.pos,age:p.age,ovr:p.ovr,pot:p.pot,m:p})})}
   const ord={G:0,D:1,M:2,A:3};return L.sort((a,b)=>ord[a.pos]-ord[b.pos]||b.ovr-a.ovr)}
-// crée (ou retrouve) le joueur dans la liste du mercato pour pouvoir le suivre, l'observer ou faire une offre
-function fiClTake(id,n){const x=fiClList(id).find(y=>y.n===n);if(!x)return null;if(x.m)return x.m;const c=S.clubs[id];
-  const p=mkP(x.pos,x.ovr,x.age,x.pot);p.n=x.n;if(x.real)p.real=1;p.club=id;p.ct=RI(1,4);p.ask=rnd(pval(p)*R(1.05,1.35)*(c.d===0?1.1:1)*(isWinter()?R(1.1,1.25):1));p.tries=0;p.src='Repéré dans l’effectif de '+c.n;scoutEst(p);mxP(p);S.market.push(p);return p}
-function fiClNote(x){if(x.m){const p=x.m;mxP(p);return `<b>${p.ovr}</b>`}
-  const err=Math.max(4,Math.round((100-S.staff.scout.r)/5)),off=fiClHash(x.n)%(err+1);return `${x.ovr-off}–${x.ovr-off+err}`}
-function fiClPot(x){const p=x.m;if(p&&p.lo!=null)return p.kn>=3?String(p.pot):`${p.lo}–${p.hi}`;return '?'}
-function fiClOpen(id){S.fiClId=id;const c=S.clubs[id];if(!c)return;const L=fiClList(id),wo=winOpen(),full=S.squad.length>=65,mine=id===S.me;
-  const rows=L.map(x=>{const p=x.m,k=esc(x.n).replace(/"/g,'&quot;'),kn=p?(p.kn||0):0;
-    return `<tr><td><span class="pos ${x.pos}">${x.pos}</span></td><td>${esc(x.n)}${p&&p.fol?' <span class="tag g">★ souhaité</span>':''}${p&&p.obs?' <span class="tag">observation en cours</span>':''}${kn?` <span class="mut">rapport ${kn}/3</span>`:''}</td><td class="n">${x.age}</td><td class="n">${fiClNote(x)}</td><td class="n">${fiClPot(x)}</td><td class="n">${p?eur(p.ask):'≈ '+eur(rnd(pval({...x,ct:2,inj:0})*1.2))}</td>
-    <td style="white-space:nowrap">${mine?'':`<button class="sm" data-a="ficlobs" data-v="${k}" ${(p&&(p.kn>=3||p.obs))||S.money<5000?'disabled':''} title="Le recruteur va l’observer : sa note et son potentiel deviennent plus précis">${p&&p.obs?'Renseignements en cours':p&&p.kn>=3?'Bien connu':'Renseignements · 5 k€'}</button> <button class="sm" data-a="ficlfol" data-v="${k}">${p&&p.fol?'★ Retirer':'☆ Liste de souhaits'}</button> <button class="sm pri" data-a="ficlbid" data-v="${k}" ${!wo||S.ban||full?'disabled':''} title="${wo?'Ouvrir la négociation':'Uniquement pendant le mercato'}">Faire une offre</button>`}</td></tr>`}).join('');
-  fiOverlay(`<h2 style="margin:0 0 4px">${crestMini(id)} ${esc(c.n)}</h2><p class="mut" style="margin:0 0 8px">${esc(lgName(c.c,c.d))} · force ${c.s} · ${L.length} joueurs${mine?' · votre club':''}</p>
-  <p style="margin:0 0 8px"><button class="sm" data-a="s3d" data-v="${id}" data-stad="1">🏟️ Voir le stade</button> ${wo?'<span class="tag g">Mercato ouvert : vous pouvez faire des offres</span>':'<span class="tag">Mercato fermé : renseignez-vous et préparez votre liste</span>'}${full?' <span class="tag r">Effectif complet (65)</span>':''}</p>
-  <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Poste</th><th>Joueur</th><th class="n">Âge</th><th class="n">Note estimée</th><th class="n">Potentiel</th><th class="n">Prix</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="mut" style="font-size:.85em">Les joueurs de votre liste de souhaits se retrouvent dans Mercato › Joueurs suivis et y restent d’une semaine à l’autre.</p>`);const q=document.querySelector('#fiov2 .fisetp');if(q){q.style.width='min(1150px,97vw)';q.style.maxWidth='97vw'}}
-{const _a=act;act=function(a,v,b){
-  if(a==='s3d'&&!(b&&b.dataset&&b.dataset.stad)&&S&&S.clubs[+v]&&+v!==S.me){fiClOpen(+v);return}
-  if(a==='s3d'&&b&&b.dataset&&b.dataset.stad){const o=document.getElementById('fiov2');if(o)o.style.display='none';return _a(a,v,b)}
-  if(a==='ficlobs'||a==='ficlfol'||a==='ficlbid'){const id=S.fiClId,p=fiClTake(id,v);if(!p){fiClOpen(id);return}
+// pros et réserve : le joueur passe dans la liste du mercato (suivre, observer, offre)
+function fiClTake(id,n,k){k=k||'pro';const x=fiClList(id,k).find(y=>y.n===n);if(!x)return null;if(x.m)return x.m;const c=S.clubs[id];
+  const p=mkP(x.pos,x.ovr,x.age,x.pot);p.n=x.n;if(x.real)p.real=1;p.club=id;p.ct=RI(1,4);p.ask=rnd(pval(p)*R(1.05,1.35)*(c.d===0?1.1:1)*(isWinter()?R(1.1,1.25):1)*(k==='res'?.85:1));p.tries=0;
+  if(k==='res'){p.fiK='res';p.fiDest='res';p.src='Repéré dans la réserve de '+c.n+' (rejoindra votre réserve)'}else p.src='Repéré dans l’effectif de '+c.n;scoutEst(p);mxP(p);S.market.push(p);return p}
+{const _s=signP;signP=function(p,fee){const d=p.fiDest;_s(p,fee);if(d==='res'){delete p.fiDest;if(S.res&&S.res.on){p.res=1;news(`${p.n} rejoint votre équipe réserve.`)}}}}
+// jeunes : suivis dans une liste à part, recrutés directement dans votre centre de formation
+const fiJeuFee=(x,c)=>Math.round(Math.max(1e4,(x.pot-50)**2*420*(c.d===0?1.3:1))/1000)*1000;
+const fiJeuCh=(x,c)=>cl(.45+(ME().s-c.s)*.025+S.pop*.003+.05*ytL('int')-(x.pot>=80?.15:0),.08,.92);
+function fiJeu(id,n){return fiClList(id,'jeu').find(x=>x.n===n)}
+function fiJeuSign(id,n){const c=S.clubs[id],x=fiJeu(id,n);if(!x)return;if(!winOpen()){toast('Uniquement pendant le mercato.');return}if(S.acad.y.length>=24){toast('Centre de formation complet : 24 jeunes au maximum.');return}
+  const fee=fiJeuFee(x,c);if(S.money<fee){toast('Trésorerie insuffisante.');return}S.fiJN=S.fiJN||{};if(S.fiJN[x.n]===S.year){toast(`${x.n} a déjà refusé cette saison.`);return}
+  if(Math.random()>fiJeuCh(x,c)){S.fiJN[x.n]=S.year;news(`${x.n} préfère rester à ${c.n} : il refuse votre centre de formation.`);toast('Refus du joueur.');return}
+  pay(fee,'Achats de joueurs');const p=mkP(x.pos,x.ovr,x.age,x.pot);p.n=x.n;p.youth=true;p.hg=x.age<=16?1:0;p.ay=S.year;p.from=id;S.acad.y.push(p);
+  S.fiClGone=S.fiClGone||[];S.fiClGone.push(x.n);S.fiJF=(S.fiJF||[]).filter(f=>f.n!==x.n);news(`${p.n} (${p.age} ans) quitte ${c.n} et rejoint votre centre de formation (indemnité de formation ${eur(fee)}).`)}
+function fiJeuFol(id,n){S.fiJF=S.fiJF||[];const i=S.fiJF.findIndex(f=>f.n===n);if(i>=0){S.fiJF.splice(i,1);toast(`${n} retiré de votre liste de souhaits.`)}else{S.fiJF.push({n,id});toast(`${n} ajouté à votre liste de souhaits.`)}}
+function fiJeuObs(id,n){const x=fiJeu(id,n);if(!x||x.kn)return;if(!pay(2000,'Recrutement (scouting)'))return;const g=fiClGen(id,'jeu').find(y=>y.n===n);if(g)g.kn=1;toast(`Rapport reçu sur ${n} : potentiel ${x.pot}.`)}
+function fiClNote(x){if(x.m)return `<b>${x.m.ovr}</b>`;const err=Math.max(4,Math.round((100-S.staff.scout.r)/5)),off=fiClHash(x.n)%(err+1);return `${Math.max(25,x.ovr-off)}–${x.ovr-off+err}`}
+function fiClPot(x,k){if(k==='jeu'){if(x.kn)return `<b>${x.pot}</b>`;const e=12,o=fiClHash(x.n+'p')%(e+1);return `${x.pot-o}–${x.pot-o+e}`}const p=x.m;if(p&&p.lo!=null)return p.kn>=3?String(p.pot):`${p.lo}–${p.hi}`;return '?'}
+function fiClOpen(id,k){if(k)S.fiClK=k;k=S.fiClK=S.fiClK||'pro';S.fiClId=id;const c=S.clubs[id];if(!c)return;const L=fiClList(id,k),wo=winOpen(),full=S.squad.length>=65,mine=id===S.me,acad=S.acad.y.length>=24,fj=new Set((S.fiJF||[]).map(f=>f.n));
+  const rows=L.map(x=>{const p=x.m,v=esc(x.n).replace(/"/g,'&quot;'),kn=p?(p.kn||0):0;let bt='';
+    if(!mine&&k!=='jeu')bt=`<button class="sm" data-a="ficlobs" data-v="${v}" ${(p&&(p.kn>=3||p.obs))||S.money<5000?'disabled':''} title="Le recruteur va l’observer : sa note et son potentiel deviennent plus précis">${p&&p.obs?'Renseignements en cours':p&&p.kn>=3?'Bien connu':'Renseignements · 5 k€'}</button> <button class="sm" data-a="ficlfol" data-v="${v}">${p&&p.fol?'★ Retirer':'☆ Liste de souhaits'}</button> <button class="sm pri" data-a="ficlbid" data-v="${v}" ${!wo||S.ban||full?'disabled':''} title="${wo?'Ouvrir la négociation':'Uniquement pendant le mercato'}">Faire une offre</button>`;
+    if(!mine&&k==='jeu'){const fee=fiJeuFee(x,c);bt=`<button class="sm" data-a="ficljobs" data-v="${v}" ${x.kn||S.money<2000?'disabled':''}>${x.kn?'Rapport reçu':'Renseignements · 2 k€'}</button> <button class="sm" data-a="ficljfol" data-v="${v}">${fj.has(x.n)?'★ Retirer':'☆ Liste de souhaits'}</button> <button class="sm pri" data-a="ficljsign" data-v="${v}" ${!wo||acad||S.money<fee?'disabled':''} title="${wo?'Chances d’accord : '+Math.round(fiJeuCh(x,c)*100)+' %':'Uniquement pendant le mercato'}">Recruter · ${eur(fee)}</button>`}
+    return `<tr><td><span class="pos ${x.pos}">${x.pos}</span></td><td>${esc(x.n)}${(p&&p.fol)||fj.has(x.n)?' <span class="tag g">★ souhaité</span>':''}${p&&p.obs?' <span class="tag">observation en cours</span>':''}${kn?` <span class="mut">rapport ${kn}/3</span>`:''}</td><td class="n">${x.age}</td><td class="n">${fiClNote(x)}</td><td class="n">${fiClPot(x,k)}</td><td class="n">${k==='jeu'?eur(fiJeuFee(x,c)):p?eur(p.ask):'≈ '+eur(rnd(pval({...x,ct:2,inj:0})*1.2*(k==='res'?.85:1)))}</td><td style="white-space:nowrap">${bt}</td></tr>`}).join('');
+  const note=k==='res'?(S.res&&S.res.on?'Un joueur acheté ici rejoint directement votre équipe réserve.':'Vous n’avez pas d’équipe réserve : un joueur acheté ici rejoindra l’équipe première.'):k==='jeu'?`Un jeune recruté ici rejoint votre centre de formation (${S.acad.y.length}/24 places). Le club formateur touche une indemnité de formation, et le jeune peut refuser.`:'Les joueurs de votre liste de souhaits se retrouvent dans Mercato › Joueurs suivis et y restent d’une semaine à l’autre.';
+  fiOverlay(`<h2 style="margin:0 0 4px">${crestMini(id)} ${esc(c.n)}</h2><p class="mut" style="margin:0 0 8px">${esc(lgName(c.c,c.d))} · force ${c.s}${mine?' · votre club':''}</p>
+  <p style="margin:0 0 8px">${Object.keys(FICLK).map(t=>`<button class="sm ${t===k?'pri':''}" data-a="ficltab" data-v="${t}">${FICLK[t]}</button>`).join(' ')} <button class="sm" data-a="s3d" data-v="${id}" data-stad="1">🏟️ Voir le stade</button></p>
+  <p style="margin:0 0 8px">${wo?'<span class="tag g">Mercato ouvert : vous pouvez faire des offres</span>':'<span class="tag">Mercato fermé : renseignez-vous et préparez votre liste</span>'}${full&&k!=='jeu'?' <span class="tag r">Effectif complet (65)</span>':''}${acad&&k==='jeu'?' <span class="tag r">Centre de formation complet (24)</span>':''} <span class="mut">${L.length} joueurs</span></p>
+  <div class="scroll" style="max-height:58vh"><table><thead><tr><th>Poste</th><th>Joueur</th><th class="n">Âge</th><th class="n">Note estimée</th><th class="n">Potentiel</th><th class="n">${k==='jeu'?'Indemnité':'Prix'}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="mut" style="font-size:.85em">${note}</p>`);const q=document.querySelector('#fiov2 .fisetp');if(q){q.style.width='min(1150px,97vw)';q.style.maxWidth='97vw'}}
+// liste de souhaits des jeunes, dans l'onglet Formation
+{const _f=V.formation;V.formation=function(){const h=_f.apply(this,arguments),F=(S.fiJF||[]).filter(f=>S.clubs[f.id]&&fiJeu(f.id,f.n));if(!F.length)return h;
+  return h+`<div class="card" style="margin-top:14px"><h3>Jeunes suivis dans d’autres clubs</h3>${F.map(f=>{const x=fiJeu(f.id,f.n);return `<div class="row"><span><span class="pos ${x.pos}">${x.pos}</span> ${esc(x.n)} <span class="mut">${x.age} ans · ${esc(cname(f.id))} · potentiel ${fiClPot(x,'jeu')}</span></span><button class="sm" data-a="s3d" data-v="${f.id}" data-k="jeu">Voir le club</button></div>`}).join('')}</div>`}}
+{const _a=act;act=function(a,v,b){const ds=b&&b.dataset||{};
+  if(a==='s3d'&&!ds.stad&&S&&S.clubs[+v]&&+v!==S.me){fiClOpen(+v,ds.k||'pro');return}
+  if(a==='s3d'&&ds.stad){const o=document.getElementById('fiov2');if(o)o.style.display='none';return _a(a,v,b)}
+  const id=S&&S.fiClId,k=S&&S.fiClK||'pro';
+  if(a==='ficltab'){fiClOpen(id,v);return}
+  if(a==='ficljobs'||a==='ficljfol'||a==='ficljsign'){({ficljobs:fiJeuObs,ficljfol:fiJeuFol,ficljsign:fiJeuSign})[a](id,v);save();render();fiClOpen(id);return}
+  if(a==='ficlobs'||a==='ficlfol'||a==='ficlbid'){const p=fiClTake(id,v,k);if(!p){fiClOpen(id);return}
     if(a==='ficlobs')mxObs(p.id);
     if(a==='ficlfol'){mxFol(p.id);toast(p.fol?`${p.n} ajouté à votre liste de souhaits.`:`${p.n} retiré de votre liste de souhaits.`)}
     if(a==='ficlbid'){const o=document.getElementById('fiov2');if(o)o.style.display='none';p.fol=1;bid(p.id,p.ask);save();render();return}
