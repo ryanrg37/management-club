@@ -6403,6 +6403,177 @@ function m5World(){const M=MJ5(),rk=m5Rank(),h0=CO[ME().c].n,L=S.squad.filter(p=
   return h+'</div>'}
 mjPage('recrut','mercato5','Mercato avancé',m5View);
 mjPage('portail','monde5','Le monde du foot',m5World);
+// ========== Mercato lisible : tableau de bord, onglets groupés, cartes joueurs ==========
+// Couche d'affichage posée par-dessus V.mercato : les règles du mercato ne changent pas.
+let mkView=lsG('pdc-mkview','cards'),mkPos='',mkSort='fit',mkBud=lsG('pdc-mkbud','0')==='1';
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mkdash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,44%),1fr));gap:10px;margin:0 0 14px}
+@media (max-width:600px){.mkt{padding:10px}.mkt .v{font-size:21px}.mkt .s{font-size:12px}.mkbar .lab,.mklegend{display:none}}
+.mkt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:2px;text-align:left;min-height:0;font-weight:400;cursor:default}
+button.mkt{cursor:pointer}
+.mkt .k{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.mkt .v{font:700 26px/1.1 "Saira Condensed",Barlow,sans-serif}
+.mkt .s{font-size:13px;color:var(--mut)}
+.mkt.ok{border-color:color-mix(in srgb,var(--pitch) 55%,var(--line))}
+.mkt.warn{border-color:color-mix(in srgb,#e0a200 60%,var(--line))}
+.mkt.bad{border-color:color-mix(in srgb,var(--neg) 60%,var(--line))}
+.mkprog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.mkprog i{display:block;height:100%;background:var(--pitch)}
+.mkquota{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mut);margin:-4px 0 14px}
+.mkquota b{color:var(--ink)}.mkquota .bad b{color:var(--neg)}
+.mknav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.mkgrp{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.mkgrp>span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:0 8px 0 6px}
+.mkgrp button{border:0;background:transparent;border-radius:10px;min-height:34px;padding:0 11px;font-size:14px}
+.mkgrp button.on{background:var(--club);color:#fff}
+.mkgrp .n{display:inline-block;min-width:1.5em;margin-left:5px;padding:0 5px;border-radius:99px;background:var(--line);font-size:12px;line-height:1.5}
+.mkgrp button.on .n{background:rgba(255,255,255,.25)}
+details.mkhow{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+details.mkhow summary{cursor:pointer;font-weight:600;font-size:14px}
+details.mkhow p{margin:8px 0 2px}
+.mksteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0 4px}
+.mksteps div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.mksteps b{display:block}
+.mkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mkbar .lab{font-size:13px;color:var(--mut);margin:0 2px 0 6px}
+.mkbar button.sm{border-radius:99px}
+.mkbar .sp{flex:1}
+.mkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.mkc{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px;position:relative}
+.mkc.hot{border-color:color-mix(in srgb,var(--pitch) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--pitch) 30%,transparent)}
+.mkc.dim{opacity:.62}
+.mkhd{display:flex;gap:12px;align-items:flex-start}
+.mkn{flex:none;width:56px;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 26px/1 "Saira Condensed",Barlow,sans-serif;color:#fff;background:#5b6573}
+.mkn small{font:600 10px Barlow,sans-serif;opacity:.85;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.mkn.t4{background:linear-gradient(135deg,#d9a520,#b07a00)}.mkn.t3{background:linear-gradient(135deg,#2e9b55,#1d7340)}.mkn.t2{background:linear-gradient(135deg,#2f6fc0,#204f8c)}
+.mkid{flex:1;display:flex;flex-direction:column;gap:2px}
+.mkid b{font-size:17px;line-height:1.2}
+.mkid .mut{font-size:13px}
+.mkfol{flex:none;min-height:36px;width:36px;padding:0;border-radius:99px;font-size:18px;line-height:1}
+.mkfol.on{color:#e0a200;border-color:#e0a200}
+.mkpot{font-size:13px;color:var(--mut)}
+.mkpot .tr{position:relative;height:8px;border-radius:99px;background:var(--line);margin:4px 0 3px;overflow:hidden}
+.mkpot .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--ink);opacity:.75}
+.mkpot .tr u{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--pitch);opacity:.7}
+.mkchips{display:flex;flex-wrap:wrap;gap:5px}
+.mkchips .tag.o{background:color-mix(in srgb,#e0a200 20%,transparent);color:light-dark(#8a5d00,#ffcf5a)}
+.mkchips .tag.r{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
+.mkmoney{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mkmoney div{background:var(--panel);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column}
+.mkmoney small{font-size:12px;color:var(--mut)}
+.mkmoney b{font:700 20px/1.15 "Saira Condensed",Barlow,sans-serif}
+.mkmoney b em{font:500 12px Barlow,sans-serif;color:var(--mut);font-style:normal}
+.mkmoney .no b{color:var(--neg)}
+.mkc details{font-size:13px}.mkc details summary{cursor:pointer;color:var(--mut)}
+.mknote{font-size:13px;color:var(--mut)}
+.mkact{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.mkact>button{flex:1 1 auto}.mkact>button:first-child{flex:0 0 auto}
+.mkact .pri{flex:1 1 100%;min-height:42px;font-size:15px}
+.mkoff{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mkoff .gauge{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.mkoff .gb{height:8px;border-radius:99px;background:var(--line);position:relative;overflow:visible}
+.mkoff .gb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.mkoff .gb b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.mklegend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin:-4px 0 12px}
+.mklegend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+</style>`);
+const MKG=[['Acheter',[['buy','Joueurs repérés'],['search','Recherche'],['short','Suivis'],['libres','Libres'],['loan','Prêts']]],
+ ['Vendre',[['offers','Offres reçues'],['list','Mes joueurs en vente']]],
+ ['Préparer',[['plan','Plan de recrutement'],['cmp','Comparateur'],['reseau','Réseau'],['news','Actualité'],['bilan','Bilans']]]];
+const MKST={G:1,D:4,M:4,A:2};
+function mkCount(k){const Z=MZ();return k==='short'?S.market.filter(p=>p.fol).length:k==='libres'?S.market.filter(p=>p.club==null).length:k==='offers'?S.offers.length:k==='list'?Object.keys(S.tl).length:k==='cmp'?Z.cmp.length:k==='buy'?S.market.length:0}
+function mkNav(){return `<nav class="mknav" aria-label="Rubriques du mercato">${MKG.map(([g,L])=>`<div class="mkgrp"><span>${g}</span>${L.map(([k,n])=>{const c=mkCount(k);return `<button class="${mv===k?'on':''}" data-a="mv" data-v="${k}" ${mv===k?'aria-current="page"':''}>${n}${c&&k!=='buy'?`<span class="n">${c}</span>`:''}</button>`}).join('')}</div>`).join('')}</nav>`}
+// jours restants dans la fenêtre (ou avant sa réouverture)
+function mkWinDays(){const o=winOpen();let i=S.day,n=0;while(i<S.cal.length&&WINDOW(S.cal[i].date)===o){i++;n++}return i<S.cal.length||o?n:null}
+function mkBudget(){const Z=MZ();return Z.win?{v:mzAvail(),l:'Enveloppe restante',s:'Budget accordé par le conseil pour cette fenêtre'}:{v:S.money,l:'Trésorerie',s:'Le conseil fixe une enveloppe à l’ouverture'}}
+function mkDash(){const o=winOpen(),d=mkWinDays(),B=mkBudget(),N=mzNeeds()[0],full=S.squad.length>=65;
+  const len=+S.cal[S.day].date.slice(5,7)===1?31:62,pct=o&&d!=null?Math.max(4,Math.min(100,d/len*100)):0;
+  const hg=S.squad.filter(p=>!p.loan&&fiHG(p)).length,ne=fiNonEU(),eng=CO[ME().c].n==='Angleterre';
+  return `<div class="mkdash">
+   <div class="mkt ${B.v>0?'':'bad'}"><span class="k">💶 ${B.l}</span><span class="v">${eur(B.v)}</span><span class="s">${B.s}</span></div>
+   <div class="mkt ${o?(d!=null&&d<=5?'warn':'ok'):''}"><span class="k">⏳ Fenêtre des transferts</span><span class="v">${o?(d!=null?(d<=1?'Dernier jour':d+' jours restants'):'Ouverte'):'Fermée'}</span><span class="s">${o?'Vous pouvez acheter, vendre et prêter':d!=null?'Réouverture dans '+d+' jours · les joueurs libres restent possibles':esc(winLabel())}</span>${o?`<div class="mkprog"><i style="width:${pct}%"></i></div>`:''}</div>
+   <button class="mkt ${full?'bad':N&&N.pr>40?'warn':'ok'}" data-a="mv" data-v="plan"><span class="k">👥 Effectif</span><span class="v">${S.squad.length} / 65</span><span class="s">${full?'Effectif complet : vendez avant d’acheter':N&&N.pr>15?'Poste à renforcer : <b>'+POSN[N.pos].toLowerCase()+'</b>':'Effectif équilibré'}</span></button>
+   <button class="mkt ${S.offers.length?'warn':''}" data-a="mv" data-v="offers"><span class="k">📨 Offres pour vos joueurs</span><span class="v">${S.offers.length}</span><span class="s">${S.offers.length?'À traiter avant expiration':'Aucune pour l’instant'}</span></button>
+  </div>
+  <div class="mkquota"><span class="${hg<4?'bad':''}">Formés localement <b>${hg} / 4 min.</b> ${hg<4?'⚠':'✓'}</span><span class="${!eng&&ne>FILIM?'bad':''}">Extra-communautaires <b>${ne}${eng?'':' / '+FILIM}</b>${eng?' (permis de travail)':ne>FILIM?' ⚠':' ✓'}</span><button class="sm" data-a="fiauto" ${o?'':'disabled'} title="Achète et vend automatiquement selon les besoins de l’effectif">🤖 Mercato automatique</button></div>`}
+// lecture rapide d'un joueur
+function mkTier(o){const C=ME(),d=o-lgMean(C.c,C.d);return d>=8?4:d>=2?3:d>=-4?2:1}
+function mkFit(p){const L=S.squad.filter(x=>x.pos===p.pos&&!x.gone).map(x=>x.ovr).sort((a,b)=>b-a),k=MKST[p.pos]||2,st=L[k-1],bn=L[2*k-1];
+  if(st==null||p.ovr>st)return {k:3,t:'Titulaire chez vous',c:'g',d:st==null?'':`${p.ovr} contre ${st} pour votre titulaire le plus faible`};
+  if(bn==null||p.ovr>bn)return {k:2,t:'Bon remplaçant',c:'o',d:`Vos titulaires au poste : ${st} et plus`};
+  return {k:1,t:'Pas mieux que vos joueurs',c:'',d:`Vos titulaires au poste : ${st} et plus`}}
+function mkCost(p){return p.club==null||p.pre?0:p.agreed||p.ask||0}
+function mkDeal(p){if(p.club==null)return {t:'Libre : pas d’indemnité',c:'g'};if(p.pre)return {t:'Pré-contrat : gratuit',c:'g'};const r=mkCost(p)/Math.max(1,pval(p));return r<=.97?{t:'Bonne affaire',c:'g'}:r<=1.25?{t:'Prix normal',c:''}:{t:'Cher',c:'r'}}
+function mkScore(p){const f=mkFit(p).k,dl=mkDeal(p).c==='g'?1:mkDeal(p).c==='r'?-1:0,N=mzNeeds().find(x=>x.pos===p.pos);return f*100+(N?N.pr:0)+dl*15+(p.hi||p.ovr)*.5}
+function mkCard(p,ctx){mxP(p);const C=p.club!=null?S.clubs[p.club]:null,fl=C?flag(CO[C.c].n):'🆓',fit=mkFit(p),dl=mkDeal(p),cost=mkCost(p),B=mkBudget(),aff=cost<=Math.max(0,B.v),full=S.squad.length>=65,wo=winOpen();
+  const lo=p.lo??p.ovr,hi=p.hi??p.ovr,sc=x=>Math.max(0,Math.min(100,(x-35)/60*100));
+  const tags=[`<span class="tag ${fit.c}" title="${esc(fit.d)}">${fit.k===3?'⭐ ':''}${fit.t}</span>`,`<span class="tag ${dl.c}">${dl.t}</span>`];
+  if(p.urg)tags.push('<span class="tag r">Urgent</span>');if(p.riv!=null)tags.push(`<span class="tag o">Convoité par ${esc(cname(p.riv))}</span>`);
+  if(p.pre)tags.push('<span class="tag">Fin de contrat en juin</span>');if(p.agreed)tags.push(`<span class="tag g">Indemnité acceptée · ${eur(p.agreed)}</span>`);
+  if(p.vet)tags.push('<span class="tag">Vétéran · mentor</span>');if(p.trialOk)tags.push('<span class="tag g">Essai concluant</span>');if(p.trial)tags.push(`<span class="tag">À l’essai (J−${Math.max(0,p.trial-S.day)})</span>`);
+  const sal=ctx==='free'?Math.round(wageFor(p)*1.1*mzPf(p,'free')*(p.vet?1.2:1)/50)*50:p.w;
+  const price=ctx==='free'?(p.indem?eur(p.indem):'0 €'):p.club==null?'0 €':p.pre?'0 €':eur(cost);
+  const blocked=full||(p.club!=null&&!p.pre&&(!wo||S.ban));
+  const why=full?'Effectif complet (65 joueurs)':p.club!=null&&!p.pre&&!wo?'Fenêtre fermée : suivez-le en attendant':p.club!=null&&!p.pre&&S.ban?'Recrutement interdit':'';
+  const main=p.club==null?'Négocier':p.pre?'Proposer un pré-contrat':p.agreed?'Finaliser le contrat':'Faire une offre';
+  const obs=p.kn>=3?'':`<button class="sm" data-a="mxobs" data-v="${p.id}" ${p.obs||S.money<5000?'disabled':''} title="Le recruteur l’observe une semaine : potentiel plus précis, points forts, caractère">${p.obs?'🔍 En cours':'🔍 Observer · 5 k€'}</button>`;
+  const trial=ctx==='free'?`<button class="sm" data-a="mztrial" data-v="${p.id}" ${p.trial||p.trialOk||S.money<5000?'disabled':''} title="Une semaine d’essai révèle son vrai niveau">Essai · 5 k€</button>`:'';
+  return `<article class="mkc ${fit.k===3&&aff?'hot':''} ${mkBud&&!aff?'dim':''}">
+   <div class="mkhd"><div class="mkn t${mkTier(p.ovr)}" title="Note actuelle">${p.ovr}<small>note</small></div>
+    <div class="mkid"><b>${esc(p.n)}</b><span class="mut"><span class="pos ${p.pos}">${p.pos}</span> ${POSN[p.pos]} · ${p.age} ans</span><span class="mut">${fl} ${esc(clubTag(p.club))}</span></div>
+    <button class="mkfol ${p.fol?'on':''}" data-a="mxfol" data-v="${p.id}" title="${p.fol?'Ne plus suivre':'Suivre ce joueur'}" aria-label="${p.fol?'Ne plus suivre':'Suivre'}">${p.fol?'★':'☆'}</button></div>
+   <div class="mkpot"><div class="tr"><u style="left:0;width:${sc(hi)}%"></u><i style="width:${sc(p.ovr)}%"></i></div>${hi>p.ovr?`Peut progresser jusqu’à <b>${lo===hi?hi:lo+'–'+hi}</b>${p.kn>=3?'':' (estimation)'}`:'A atteint son meilleur niveau'}</div>
+   <div class="mkchips">${tags.join('')}</div>
+   <div class="mkmoney"><div class="${aff?'':'no'}"><small>${ctx==='free'?'Indemnité':'Prix'}</small><b>${price}</b>${aff?'':'<small>au-dessus du budget</small>'}</div><div><small>Salaire</small><b>${eur(sal)} <em>/ sem.</em></b><small>≈ ${eur(sal*52)} / an</small></div></div>
+   ${p.src?`<div class="mknote">${esc(p.src)}</div>`:''}
+   <details><summary>Rapport du recruteur</summary>${mxReport(p)}</details>
+   ${why?`<div class="mknote">${why}</div>`:''}
+   <div class="mkact">${mzCmpBtn(p.id)}${obs}${trial}<button class="pri sm" data-a="bid" data-v="${p.id}" ${blocked?'disabled':''}>${main}</button></div></article>`}
+function mkOffers(){if(!S.offers.length)return '<p class="mut">Aucune offre en cours. Mettez un joueur en vente (Effectif, bouton « Vendre ») pour attirer des acheteurs.</p>';
+  return `<div class="mkoff">${S.offers.map(o=>{const p=S.squad.find(x=>x.id===o.pid);if(!p)return '';const v=Math.max(1,pval(p)),r=o.amt/v,L=S.squad.filter(x=>x.pos===p.pos&&x!==p).map(x=>x.ovr).sort((a,b)=>b-a),k=MKST[p.pos]||2,starter=L.length<k||p.ovr>L[k-1];
+   const vd=r>=1.2?{t:'Très bonne offre',c:'g'}:r>=.95?{t:'Offre correcte',c:''}:{t:'Offre basse',c:'r'},col=r>=1.2?'var(--pitch)':r>=.95?'#2f6fc0':'var(--neg)',pl=o.amt-(p.bk||0);
+   return `<article class="mkc"><div class="mkhd"><div class="mkn t${mkTier(p.ovr)}">${p.ovr}<small>note</small></div><div class="mkid"><b>${esc(p.n)}</b><span class="mut"><span class="pos ${p.pos}">${p.pos}</span> ${POSN[p.pos]} · ${p.age} ans</span><span class="mut">Intéresse <b>${esc(clubTag(o.club))}</b></span></div></div>
+    <div class="mkchips"><span class="tag ${vd.c}">${vd.t}</span>${starter?'<span class="tag o">Titulaire : son départ affaiblit l’équipe</span>':'<span class="tag">Pas titulaire</span>'}${o.spont?'<span class="tag">Offre spontanée</span>':''}<span class="tag ${o.exp<=2?'r':''}">Expire dans ${o.exp} j</span></div>
+    <div class="mkmoney"><div><small>Offre</small><b>${eur(o.amt)}</b></div><div><small>Sa valeur</small><b>${eur(v)}</b><small>${r>=1?'+':'−'}${Math.abs(Math.round((r-1)*100))} % ${r>=1?'au-dessus':'en dessous'}</small></div></div>
+    <div><div class="gauge"><span>0</span><span>valeur</span><span>2 × valeur</span></div><div class="gb"><i style="width:${Math.min(100,r*50)}%;background:${col}"></i><b style="left:50%"></b></div></div>
+    <div class="mknote">Bénéfice pour le club : <b>${sg(pl)}</b> par rapport à son prix d’achat.</div>
+    <div class="mkact"><button class="sm" data-a="oref" data-v="${o.id}">Refuser</button><button class="sm" data-a="oneg" data-v="${o.id}" ${o.neg?'disabled':''} title="Peut faire monter l’offre… ou faire fuir l’acheteur">${o.neg?'Déjà négociée':'Négocier'}</button><button class="pri sm" data-a="oacc" data-v="${o.id}">Accepter ${eur(o.amt)}</button></div></article>`}).join('')}</div>`}
+function mkCards(L,ctx,emp){return L.length?`<div class="mkgrid">${L.map(p=>mkCard(p,ctx)).join('')}</div>`:`<p class="mut">${emp}</p>`}
+function mkBar(){const P=[['','Tous'],['G','Gardiens'],['D','Défenseurs'],['M','Milieux'],['A','Attaquants']],T=[['fit','Les plus utiles'],['ovr','Meilleure note'],['pot','Potentiel'],['cheap','Moins chers'],['young','Plus jeunes']];
+  return `<div class="mkbar"><span class="lab">Poste</span>${P.map(([k,n])=>`<button class="sm ${mkPos===k?'pri':''}" data-a="mkpos" data-v="${k}">${n}</button>`).join('')}
+   <span class="lab">Trier</span>${T.map(([k,n])=>`<button class="sm ${mkSort===k?'pri':''}" data-a="mksort" data-v="${k}">${n}</button>`).join('')}
+   <button class="sm ${mkBud?'pri':''}" data-a="mkbud">${mkBud?'✓ ':''}Dans mon budget</button><span class="sp"></span>
+   <button class="sm" data-a="mkview" data-v="table" title="Afficher l’ancien tableau détaillé">☰ Tableau</button></div>
+   <div class="mklegend"><span>Couleur de la note, comparée à votre division :</span><span><i style="background:#c99212"></i>vedette</span><span><i style="background:#2e9b55"></i>au-dessus</span><span><i style="background:#2f6fc0"></i>dans la moyenne</span><span><i style="background:#5b6573"></i>en dessous</span></div>`}
+function mkSorted(L){const B=mkBudget().v;L=L.filter(p=>!mkPos||p.pos===mkPos);if(mkBud)L=L.filter(p=>mkCost(p)<=B);
+  const f={fit:p=>-mkScore(p),ovr:p=>-p.ovr,pot:p=>-(p.hi||p.ovr),cheap:p=>mkCost(p),young:p=>p.age}[mkSort]||(p=>0);return [...L].sort((a,b)=>f(a)-f(b))}
+const MKHOW=`<details class="mkhow"><summary>ℹ️ Comment se passe un transfert ?</summary><div class="mksteps">
+ <div><b>1. Repérez</b>Suivez (☆) et observez (🔍) les joueurs qui vous intéressent. L’observation rend le potentiel plus précis.</div>
+ <div><b>2. Négociez avec le club</b>Au prix demandé, c’est accepté. Jusqu’à 15 % en dessous, c’est possible. Plus bas, il refuse. Trois essais.</div>
+ <div><b>3. Convainquez le joueur</b>Salaire, durée, primes et clause libératoire. Ensuite il signe.</div></div>
+ <p class="mut">Les joueurs libres se négocient à tout moment. Dès le 1er janvier, un joueur en fin de contrat peut signer un pré-contrat gratuit et arrive le 1er juillet. Un meilleur recruteur (staff) trouve de meilleurs joueurs.</p></details>`;
+const mkHowP=t=>`<details class="mkhow"><summary>ℹ️ Comment ça marche ?</summary><p class="mut">${t}</p></details>`;
+// les listes « Recherche », « Suivis » et « Plan » passent aussi en cartes
+{const _r=mxRows;mxRows=function(L,emp){return mkView==='table'?_r(L,emp):mkCards(L,'mkt',emp)}}
+{const _v=V.mercato;V.mercato=function(){let h=_v.apply(this,arguments);try{
+  // tableau de bord à la place de la barre des quotas
+  h=h.replace(/<div class="card tint" style="margin:0 0 12px;flex-direction:row[^"]*">[\s\S]*?data-a="fiauto"[\s\S]*?<\/button><\/div>/,'');
+  // onglets groupés
+  h=h.replace(/<div class="presets" style="margin-bottom:14px">[\s\S]*?<\/div>/,mkDash()+mkNav());
+  // longs textes d'aide repliés
+  if(mv==='buy')h=h.replace(/<p class="mut">Joueurs repérés par[\s\S]*?<\/p>/,MKHOW);
+  else h=h.replace(/(<\/nav>)<p class="mut">([\s\S]{140,}?)<\/p>/,(m,a,t)=>a+mkHowP(t));
+  if(mkView!=='table'){
+   if(mv==='buy'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Poste</th><th>Joueur</th><th>Club</th><th class="n">Âge</th><th class="n">Note</th><th class="n">Potentiel estimé</th><th class="n">Valeur</th>');
+    const j=i<0?-1:h.indexOf('</tbody></table></div>',i);
+    if(j>0){const L=mkSorted(S.market);h=h.slice(0,i)+mkBar()+mkCards(L,'buy',S.market.length?'Aucun joueur ne correspond à ces filtres.':'Aucun joueur repéré : envoyez le recruteur en tournée.')+h.slice(j+22)}
+    h=h.replace('<p><button data-a="mref"','<p style="margin-top:14px"><button data-a="mref"')}
+   if(mv==='offers'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Joueur</th><th>Club acheteur</th>'),j=i<0?-1:h.indexOf('</tbody></table></div>',i);if(j>0)h=h.slice(0,i)+mkOffers()+h.slice(j+22)}
+   if(mv==='libres'){const i=h.indexOf('<div class="scroll"><table><thead><tr><th>Poste</th><th>Joueur</th><th class="n">Âge</th><th class="n">Note</th><th class="n">Potentiel estimé</th><th class="n">Salaire attendu</th>'),j=i<0?-1:h.indexOf('</tbody></table></div>',i);
+    if(j>0)h=h.slice(0,i)+mkCards(S.market.filter(p=>p.club==null),'free','')+h.slice(j+22)}
+   if(mv==='short'||mv==='search'||mv==='plan'||mv==='libres')h=h.replace('<div class="mkgrid">',`<div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="sm" data-a="mkview" data-v="table">☰ Tableau</button></div><div class="mkgrid">`)}
+  else if(['buy','short','search','plan','libres'].includes(mv))h=h.replace('</nav>','</nav><div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="sm pri" data-a="mkview" data-v="cards">▦ Revenir aux cartes</button></div>');
+  }catch(e){console.error(e)}return h}}
+{const _a=act;act=function(a,v,b){if(a==='mkpos'){mkPos=v||'';render();return}if(a==='mksort'){mkSort=v;render();return}if(a==='mkbud'){mkBud=!mkBud;lsS('pdc-mkbud',mkBud?'1':'0');render();return}if(a==='mkview'){mkView=v;lsS('pdc-mkview',v);render();return}return _a.apply(this,arguments)}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
