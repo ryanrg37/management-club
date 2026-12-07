@@ -5221,6 +5221,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>.fibar{height:8px;backgroun
 .fidiff{margin:12px 0}.fidg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:6px 0}.fidc{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;cursor:pointer}.fidc.on{border-color:var(--club,#e11d48);box-shadow:0 0 0 1px var(--club,#e11d48)}
 .fichat div{margin:3px 0}.fipres{text-align:center}.fipc{font-size:32px;font-weight:800}
 @media (max-width:700px){body.fi-oh [data-a=go]{position:fixed;right:12px;bottom:12px;z-index:50;padding:14px 18px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.4)}}</style>`);
+<<<<<<< HEAD
 // ---------- Lot 11 : multijoueur sur le même appareil ----------
 const MPK='pdc-mp';
 const MP=()=>{let m=null;try{m=JSON.parse(localStorage.getItem(MPK)||'null')}catch(e){}if(!m||!Array.isArray(m.pl))m={pl:[],cur:-1,wall:[]};return m};
@@ -5292,6 +5293,8 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fial==='bg'){lsS('pdc-bg',e.target.checked?'1':'0');document.body.classList.toggle('fi-bg',e.target.checked)}});
 document.body.classList.toggle('fi-bg',lsG('pdc-bg','0')==='1');
 document.head.insertAdjacentHTML('beforeend',`<style>body.fi-bg{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.75)),url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300"><path d="M0 300V170Q400 40 800 170V300Z" fill="#334155"/><path d="M60 300V190Q400 90 740 190V300Z" fill="#1e293b"/><rect x="120" y="230" width="560" height="70" fill="#166534"/><g fill="#fde68a"><circle cx="90" cy="70" r="10"/><circle cx="710" cy="70" r="10"/></g><path d="M90 70L60 300M710 70L740 300" stroke="#475569" stroke-width="6"/></svg>')}");background-size:cover;background-attachment:fixed;background-position:center bottom}.fiheat{margin-top:10px}</style>`);
+=======
+>>>>>>> parent of 68a8349 (Multijoueur sur le même appareil : jusqu'à quatre présidents, passage de main, classement commun, messages entre présidents, partage d'un résumé (lot 11))
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
