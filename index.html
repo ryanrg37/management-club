@@ -5339,6 +5339,567 @@ function fiClOpen(id,k){if(k)S.fiClK=k;k=S.fiClK=S.fiClK||'pro';S.fiClId=id;cons
     if(a==='ficlbid'){const o=document.getElementById('fiov2');if(o)o.style.display='none';p.fol=1;bid(p.id,p.ask);save();render();return}
     save();render();fiClOpen(id);return}
   return _a(a,v,b)}}
+// ===================================================================================
+// ========== Mises à jour thématiques (document « Thèmes de mises à jour ») ==========
+// ===================================================================================
+// Socle commun : état par mise à jour, actions « mj », pages ajoutées au menu, crochets hebdo / match / saison.
+const MJA={};// actions : data-a="mj" data-v="clé:argument"
+const mjT=f=>{try{return f()}catch(e){console.warn('mj',e);return ''}};
+const mjM=()=>+S.cal[S.day].date.slice(5,7);
+const mjRow=(l,r)=>`<div class="row"><span>${l}</span><span>${r}</span></div>`;
+const mjBtn=(k,lab,dis,tip)=>`<button class="sm" data-a="mj" data-v="${k}" ${dis?'disabled':''} ${tip?`title="${esc(tip)}"`:''}>${lab}</button>`;
+const mjTog=(k,on,lab,cost)=>`<div class="row"><span>${lab}${cost?` <span class="mut">${cost}</span>`:''}</span>${mjBtn(k,on?'Activé ✓':'Activer')}</div>`;
+const mjBars=(a,lab)=>{if(!a||!a.length)return '<span class="mut">Pas encore de données.</span>';const mx=Math.max(...a,1),w=Math.max(6,Math.floor(300/a.length));return `<svg width="${a.length*w}" height="70" role="img" aria-label="${esc(lab||'')}">${a.map((v,i)=>`<rect x="${i*w}" y="${70-v/mx*66}" width="${w-2}" height="${v/mx*66}" fill="var(--club)" opacity=".8"><title>${Math.round(v).toLocaleString('fr-FR')}</title></rect>`).join('')}</svg>`};
+const mjPct=v=>Math.round(v*100)+' %';
+const mjDay=()=>S.day;
+const mjSeasonKey=()=>S.year;
+const MJH={week:[],match:[],home:[],end:[],nw:[],sign:[]};
+{const _w=weekClose;weekClose=function(){_w();if(!S||S.over)return;MJH.week.forEach(f=>{try{f()}catch(e){console.warn('mj week',e)}})}}
+{const _p=playOurs;playOurs=function(f){const r=_p.apply(this,arguments);try{const m=S.ds[S.day]&&S.ds[S.day].m;if(m&&f.comp!=='FR')MJH.match.forEach(g=>{try{g(f,m)}catch(e){console.warn('mj match',e)}})}catch(e){}return r}}
+{const _v=venHome;venHome=function(f,e,res){_v.apply(this,arguments);MJH.home.forEach(g=>{try{g(f,e,res)}catch(e2){console.warn('mj home',e2)}})}}
+{const _e=endSeason;endSeason=function(){const r=_e.apply(this,arguments);MJH.end.forEach(g=>{try{g()}catch(e){console.warn('mj end',e)}});return r}}
+{const _n=newSeason;newSeason=function(){const r=_n.apply(this,arguments);MJH.nw.forEach(g=>{try{g()}catch(e){console.warn('mj new',e)}});return r}}
+{const _s=signP;signP=function(p,fee){_s.apply(this,arguments);MJH.sign.forEach(g=>{try{g(p,fee)}catch(e){console.warn('mj sign',e)}})}}
+{const _a=act;act=function(a,v,b){if(a==='mj'){const s=String(v||''),i=s.indexOf(':'),k=i<0?s:s.slice(0,i),x=i<0?'':s.slice(i+1);if(MJA[k]){try{MJA[k](x,b)}catch(e){console.warn('mj act',k,e)}}save();render();return}return _a.apply(this,arguments)}}
+// pages ajoutées au menu
+const mjPage=(grp,key,name,fn)=>{const G=NAV.find(x=>x[0]===grp);if(G&&!G[2].some(s=>s[0]===key))G[2].push([key,name]);NAVK[key]=grp;if(!TABS.some(t=>t[0]===key))TABS.push([key,name]);V[key]=()=>mjT(fn)||'<div class="card">Page indisponible.</div>'};
+// événement simple : effets standard + fonction facultative
+const mjEv=(k,w,cond,mk)=>evF('mj'+k,w,cond,mk);
+window.mjDbg=()=>({S,TABS,setTab:t=>{tab=t;render()},act:(...x)=>act(...x),evtApply:i=>evtApply(i),lvTick:()=>lvTick(),newSeason:()=>newSeason()});
+// ========== MAJ 1 « Le Chaudron » : stade, supporters et billetterie ==========
+const M1D={tar:{jeu:0,sen:0,fam:0},rev:0,nom:0,num:0,fraud:0,hosp:0,carte:0,prog:0,anim:0,spk:0,musB:'',musE:'',comfort:0,wifi:0,appli:0,food:0,nfc:0,jard:0,heat:0,vis:0,media:0,infirm:0,tram:0,style:'',dims:'std',med:0,local:0,secJ:0,fanCl:0,
+  proj:{},att:[],log:[],rec:0,recD:'',cat:0,brade:0,libre:-1,cinq:-1,ecoles:-1,benev:-1,amat:-1,grp:null,riv:{},friend:null,heat2:0,bans:0,poll:-1,stands:{},statue:[],charte:0,siege:0,cmp:{},objAtt:0,awards:[],away:[],hype:0,strike:0,lastSurvey:-1};
+const MJ1=()=>{const m=S.mj1||(S.mj1={});for(const k in M1D)if(m[k]==null)m[k]=JSON.parse(JSON.stringify(M1D[k]));if(!m.grp)m.grp=[{k:'ult',n:'Ultras '+(cname(S.me).split(' ').pop())+' 1970',mood:60,t:'Virage Nord'},{k:'fam',n:'Les Familles du Stade',mood:62,t:'Tribune Est'},{k:'biz',n:'Club des partenaires',mood:58,t:'Tribune Ouest'},{k:'int',n:'Supporters de l’étranger',mood:60,t:'En ligne'}];return m};
+const m1G=k=>MJ1().grp.find(g=>g.k===k);
+const m1Mood=(k,d)=>{const g=m1G(k);if(g)g.mood=cl(g.mood+d,0,100)};
+// catégories d'affiches A/B/C (2) et places bradées / prix libre / match à 5 € (13, 31, 43)
+const m1Cat=o=>{const C=ME(),s=S.clubs[o]?S.clubs[o].s:50,m=lgMean(C.c,C.d);return S.ven.rival===o||s>=m+6?'A':s>=m-3?'B':'C'};
+const m1CatF=o=>{const M=MJ1();let f=M.cat?{A:1.25,B:1,C:.85}[m1Cat(o)]:1;if(M.brade)f*=.75;if(M.libre===S.year&&M.libreNext)f*=.35;if(M.cinq===S.year&&M.cinqNext)f*=.3;return f};
+{const _d=dynF;dynF=function(o){return _d.apply(this,arguments)*m1CatF(o)}}
+// demande : effet star (26), séries (25), tarifs réduits (9, 10, 36), transports (87), Wi-Fi/appli
+const m1Dem=()=>{const M=MJ1(),f=(ME().t.f||'').slice(-4);let x=1+(M.hype>0?.12:0)+((f.match(/V/g)||[]).length-(f.match(/D/g)||[]).length)*.02+(M.tar.jeu?.03:0)+(M.tar.sen?.02:0)+(M.tar.fam?.04:0)+(M.tram?.05:0)+(M.appli?.02:0)+(M.strike?-.25:0);return cl(x,.6,1.4)};
+{const _e=eco;eco=function(o,real){const e=_e.apply(this,arguments);if(!S.mj1||!e||!e.trib)return e;const k=m1Dem();if(Math.abs(k-1)<.005)return e;
+  e.trib.forEach(t=>{if(!t.att)return;const na=Math.min(t.cap,Math.round(t.att*k));t.rev=Math.round(t.rev*na/t.att);t.att=na});e.att=e.trib.reduce((a,t)=>a+t.att,0)+(e.vis?e.vis.att:0);e.tickets=e.trib.reduce((a,t)=>a+t.rev,0);return e}}
+// ambiance : style du stade (62, 65, 66, 67), musique (155, 156), speaker (153), vestiaire visiteur (75)
+const M1STY={angl:{n:'À l’anglaise (tribunes collées au terrain)',a:.06,c:4e6},arene:{n:'Arène fermée (acoustique travaillée)',a:.08,c:7e6},mur:{n:'Mur jaune (grande tribune unique derrière un but)',a:.1,c:9e6},ouvert:{n:'Stade ouvert et lumineux (confort familial)',a:.02,c:2e6}};
+{const _m=amb;amb=function(){const M=S.mj1;let a=_m.apply(this,arguments);if(!M)return a;a+=(M1STY[M.style]?M1STY[M.style].a:0)+(M.spk?.02:0)+(M.musB?.01:0)+(M.musE?.01:0)+(M.vis?.02:0)-(M.grv?.12:0);return cl(a,0,1)}}
+// dimensions du terrain (71)
+{const _p=power;power=function(){const P=_p.apply(this,arguments);const M=S.mj1;if(M&&P){if(M.dims==='etroit'){P.def+=.4;P.att-=.3}if(M.dims==='large'){P.att+=.4;P.def-=.3}}return P}}
+// projets autour du stade (90 à 95) et installations du jour de match
+const M1P=[['quart','Quartier autour du stade (bars, boutiques)',6e6,'match',.9],['cc','Centre commercial attenant',15e6,'week',38000],['hotel','Hôtel avec vue sur la pelouse',9e6,'week',22000],['semi','Salons loués pour des séminaires',600e3,'week',6000],['mariage','Mariages et réceptions au stade',150e3,'week',1500],['patin','Patinoire d’hiver sur le parvis',250e3,'hiver',9000]];
+const M1I=[['prog','Programme de match vendu au stade',0,'prog'],['anim','Animations d’avant-match (concerts, jeux, mascotte)',0,'anim'],['spk','Speaker du stade',0,'spk'],['jard','Jardinier du stade (pelouse entretenue)',0,'jard'],['med','Responsable des supporters (médiateur)',0,'med']];
+const M1INV=[['num','Billets numériques',350e3,'Moins de fraude : +3 % de recette de billetterie.'],['fraud','Contrôle anti-fraude aux entrées',200e3,'Les faux billets disparaissent : +2 % de recette.'],['nom','Billets nominatifs',120e3,'Le marché noir recule, avec des frais de gestion.'],['wifi','Wi-Fi dans le stade',800e3,'Les fans partagent leurs photos : la notoriété grimpe.'],['appli','Application du stade',500e3,'Commande depuis sa place, billets sur téléphone : +2 % d’affluence.'],['food','Plats locaux aux buvettes',150e3,'Recette annexe des buvettes en hausse.'],['nfc','Paiement sans contact',220e3,'Files d’attente plus courtes, panier moyen plus élevé.'],['heat','Pelouse chauffante',1.5e6,'Fini le gel : la pelouse tient l’hiver.'],['vis','Vestiaire visiteur austère',90e3,'Petit inconfort pour l’adversaire : léger avantage à domicile.'],['media','Salle de presse, tribune de presse et zone mixte',700e3,'Meilleure image dans les médias.'],['infirm','Infirmerie et postes de secours',250e3,'Obligatoires au-delà de 20 000 places.'],['local','Local pour le groupe ultra',300e3,'Les ultras se sentent chez eux.'],['comfort','Sièges neufs, toilettes et couverture des tribunes',2.5e6,'Le confort compte dans la note d’expérience.']];
+const m1Exp=()=>{const M=MJ1(),V=S.ven;return cl(Math.round(4+amb()*2.5+(M.comfort?1.2:0)+(V.roof.reduce((a,b)=>a+b,0)*.25)+(M.food?.3:0)+(M.nfc?.3:0)+(M.appli?.3:0)+(V.parking?.2:0)+(V.shuttle?.2:0)+(V.cond-60)/40-(S.buv&&S.buv.lv===0?.5:0)),1,10)};
+const m1Eco=()=>{const V=S.ven;return Math.round((V.solar?30:0)+(V.water?20:0)+(V.shuttle?15:0)+(MJ1().tram?25:0)+(V.pitch.t==='hyb'?10:0))};
+// prix conseillés par le directeur commercial (47) et mode automatique (48)
+function m1Advice(){const o=homeOpp(),base=S.stad.pr.slice(),out=[];for(let i=0;i<4;i++){let best=base[i],bv=-1;for(const f of [.7,.8,.9,1,1.1,1.2,1.35,1.5]){S.stad.pr[i]=Math.max(3,Math.round(base[i]*f));const e=eco(o,false);const v=e.trib[i].rev+e.att*1.5;if(v>bv){bv=v;best=S.stad.pr[i]}}S.stad.pr[i]=base[i];out.push(best)}return out}
+MJA.m1adv=()=>{const a=m1Advice();S.stad.pr=a;toast('Prix du directeur commercial appliqués.')};
+MJA.m1auto=()=>{const M=MJ1();M.auto=!M.auto};
+MJA.m1cat=()=>{const M=MJ1();M.cat=!M.cat};
+MJA.m1tar=k=>{const M=MJ1();M.tar[k]=M.tar[k]?0:1};
+MJA.m1rev=()=>{const M=MJ1();M.rev=!M.rev};
+MJA.m1brade=()=>{const M=MJ1();M.brade=1;toast('Les places restantes du prochain match sont bradées de 25 %.')};
+MJA.m1once=k=>{const M=MJ1();if(M[k]===S.year){toast('Une fois par saison.');return}M[k]=S.year;
+  if(k==='libre'){M.libreNext=1;news('Opération « prix libre » : au prochain match à domicile, chacun paie ce qu’il veut.')}
+  if(k==='cinq'){M.cinqNext=1;news('Opération populaire : places à 5 € pour le prochain match à domicile.')}
+  if(k==='ecoles'){if(!pay(40000,'Divers'))return M[k]=-1;S.pop=cl(S.pop+1.5,5,100);M.young=(M.young||0)+800;news('Le club offre 2 000 places aux écoles de la ville : des centaines d’enfants découvrent le stade.')}
+  if(k==='benev'){if(!pay(15000,'Divers'))return M[k]=-1;S.pop=cl(S.pop+.6,5,100);S.ven.cityRel=cl(S.ven.cityRel+3,0,100);news('Les bénévoles des associations locales sont invités au stade, la ville apprécie.')}
+  if(k==='amat'){if(!pay(20000,'Divers'))return M[k]=-1;S.pop=cl(S.pop+.8,5,100);news('Journée des clubs amateurs : les licenciés de la région remplissent une tribune.')}};
+MJA.m1carte=()=>{const M=MJ1();M.carte=!M.carte};
+MJA.m1inv=k=>{const M=MJ1(),o=M1INV.find(x=>x[0]===k);if(!o||M[k])return;if(!pay(o[2],'Travaux et équipements'))return;M[k]=1;news(`Nouvel équipement au stade : ${o[1].toLowerCase()}.`)};
+MJA.m1i=k=>{const M=MJ1();M[k]=M[k]?0:1};
+MJA.m1proj=k=>{const M=MJ1(),o=M1P.find(x=>x[0]===k);if(!o||M.proj[k])return;if(S.ven.own==='muni'&&o[2]>5e6){toast('Le stade appartient à la ville : un tel projet exige d’en être propriétaire ou d’avoir un bail.');return}if(!pay(o[2],'Travaux et équipements'))return;M.proj[k]=1;news(`Projet lancé autour du stade : ${o[1].toLowerCase()}.`)};
+MJA.m1style=k=>{const M=MJ1(),o=M1STY[k];if(!o||M.style===k)return;if(!pay(o.c,'Travaux et équipements'))return;M.style=k;news(`Le stade adopte un nouveau style : ${o.n.toLowerCase()}.`)};
+MJA.m1dims=k=>{MJ1().dims=k};
+MJA.m1mus=x=>{const M=MJ1(),[k,v]=x.split('|');M[k]=v};
+MJA.m1tram=()=>{const M=MJ1();if(M.tram)return;if(S.ven.cityRel<55){toast('La mairie n’est pas assez bien disposée (relations < 55).');return}if(!pay(1.5e6,'Travaux et équipements'))return;M.tram=1;news('La ville prolonge la ligne de tram jusqu’au stade, financée en partie par le club.')};
+MJA.m1meet=k=>{const M=MJ1();if((M.meetD||-99)>S.day-28){toast('Une réunion par mois.');return}M.meetD=S.day;const g=m1G(k);
+  if(k==='ult'){g.mood=cl(g.mood+6,0,100);S.ven.ultra.mood=cl(S.ven.ultra.mood+4,0,100);news(`Réunion avec les chefs des ${g.n} : vous promettez de garder le virage populaire.`)}
+  else if(k==='fam'){g.mood=cl(g.mood+6,0,100);news('Réunion avec les familles : plus de sécurité et une tribune familiale animée.')}
+  else if(k==='biz'){g.mood=cl(g.mood+6,0,100);news('Petit-déjeuner avec les partenaires du club : ils attendent de grandes affiches.')}
+  else{g.mood=cl(g.mood+6,0,100);news('Échange en direct avec les supporters de l’étranger.')}};
+MJA.m1ban=()=>{const M=MJ1();if(!pay(20000,'Sécurité'))return;M.bans++;S.ven.ultra.mood=cl(S.ven.ultra.mood-6,0,100);m1Mood('fam',5);news('Le club prononce des interdictions de stade contre plusieurs fauteurs de troubles.')};
+MJA.m1poll=k=>{const M=MJ1();if(M.poll===S.year){toast('Un vote par saison.');return}M.poll=S.year;S.pop=cl(S.pop+1,5,100);news(k==='mail'?'Les supporters ont voté pour le maillot de la saison prochaine : participation record.':'Les supporters ont voté pour le nom de la nouvelle tribune.')};
+MJA.m1stand=x=>{const M=MJ1(),[i,n]=x.split('|');if(M.stands[i])return;if(!pay(50000,'Divers'))return;M.stands[i]=n;S.pop=cl(S.pop+1.5,5,100);news(`La ${TRIBS[+i].n} est rebaptisée « Tribune ${n} » en hommage à une légende du club.`)};
+MJA.m1statue=n=>{const M=MJ1();if(M.statue.includes(n))return;if(!pay(400000,'Divers'))return;M.statue.push(n);S.pop=cl(S.pop+2,5,100);news(`Une statue de ${n} est inaugurée devant le stade.`)};
+MJA.m1charte=()=>{const M=MJ1();if(M.charte)return;M.charte=1;S.ven.ultra.mood=cl(S.ven.ultra.mood+5,0,100);news('Le club signe une charte avec ses supporters : moins d’incidents, mais vos hausses de prix seront encadrées.')};
+MJA.m1siege=()=>{const M=MJ1();if(M.siege)return;M.siege=1;S.pop=cl(S.pop+2,5,100);if(S.brd)S.brd.conf=cl(S.brd.conf-2,0,100);news('Un représentant des supporters entre au conseil d’administration.')};
+MJA.m1fan=k=>{const M=MJ1();if(k==='sec'&&!M.secJ){if(!pay(30000,'Divers'))return;M.secJ=1;news('Création d’une section de supporters de moins de 18 ans.')}if(k==='clubs'&&!M.fanCl){if(!pay(80000,'Divers'))return;M.fanCl=1;news('Des fan clubs officiels ouvrent dans plusieurs villes du pays.')}};
+// hebdo : groupes, tarifs, carte de membre, projets, staff du jour de match, Noël, grève
+MJH.week.push(()=>{const M=MJ1(),V=S.ven,m=mjM(),idx=S.stad.pr.reduce((a,p,i)=>a+p/TRIBS[i].ref,0)/4;
+  m1Mood('ult',(V.ultra.mood-m1G('ult').mood)*.15+(idx>1.3?-.8:idx<1?.3:0)+(M.local?.3:0)+(M.med?.3:0)-(M.bans?.1:0));
+  m1Mood('fam',(M.tar.fam?.4:0)+(M.anim?.3:0)+(M.comfort?.2:0)-(V.ultra.pyro?.3:0)+(55-m1G('fam').mood)*.02);
+  m1Mood('biz',((S.ven.biz||0)?.2:0)+(M.hosp?.3:0)+(50-m1G('biz').mood)*.02);
+  m1Mood('int',(MDA().lv?.3:0)+(55-m1G('int').mood)*.02);
+  if(M.carte)cashIn('Carte de membre',Math.round(fanBase()*.015*25/52));
+  if(M.tar.jeu||M.tar.sen||M.tar.fam)cashOut('Tarifs réduits',Math.round(fanBase()*.4*(M.tar.jeu+M.tar.sen+M.tar.fam)/52)),S.pop=cl(S.pop+.03*(M.tar.jeu+M.tar.sen+M.tar.fam),5,100);
+  if(M.jard){cashOut('Salaires du staff',1400);V.pitch.q=cl(V.pitch.q+.6,10,100)}if(M.med)cashOut('Salaires du staff',1100);if(M.spk)cashOut('Salaires du staff',600);
+  if(M.heat&&(m===12||m<=2))V.pitch.q=cl(V.pitch.q+.4,10,100);
+  M1P.forEach(([k,,,t,v])=>{if(!M.proj[k])return;if(t==='week')cashIn('Projets autour du stade',v);if(t==='hiver'&&(m===12||m===1))cashIn('Projets autour du stade',v)});
+  if(m===12)cashIn('Billets cadeaux de Noël',Math.round(fanBase()*.05*S.stad.pr[2]/4));
+  if(M.strike>0)M.strike--;if(M.grv>0)M.grv--;
+  if(M.auto&&S.cal[S.day].wd===0){const a=m1Advice();S.stad.pr=a}
+  if(M.charte&&idx>1.25){S.stad.pr=S.stad.pr.map((p,i)=>Math.min(p,Math.round(TRIBS[i].ref*1.25)))}
+  if(M.hype>0)M.hype--});
+// match à domicile : affluence, records, bilan, recettes annexes, incidents de jour de match
+MJH.home.push((f,e,res)=>{if(!e)return;const M=MJ1(),V=S.ven;let extra=0;const L=[];
+  M.att.push(e.att);M.att=M.att.slice(-38);
+  if(e.att>M.rec){M.rec=e.att;M.recD=fdate(S.cal[S.day].date)}
+  if(e.cap&&e.att>=e.cap*.995)news(`Guichets fermés contre ${cname(f.opp)} : ${num(e.att)} spectateurs.`);
+  const add=(k,v)=>{v=Math.round(v);if(v>0){cashIn(k,v);extra+=v;L.push([k,v])}};
+  if(M.num)add('Billetterie (billets numériques)',e.tickets*.03);if(M.fraud)add('Billetterie (anti-fraude)',e.tickets*.02);
+  if(M.rev)add('Bourse de revente',e.att*.25);if(M.nom)cashOut('Frais de billetterie',Math.round(e.att*.05));
+  if(M.prog)add('Programmes de match',e.att*.06*4);if(M.anim){cashOut('Animations',6000);m1Mood('fam',.6)}
+  if(M.food)add('Buvettes (plats locaux)',e.att*.35);if(M.nfc)add('Buvettes (sans contact)',e.att*.25);
+  if(M.hosp)add('Formules hospitalité',M.hosp*(1500+S.pop*60));
+  add('Boutique les soirs de match',e.att*(.4+(M.hype>0?.3:0)));if(M.big>0){add('Produits souvenirs de l’exploit',e.att*.5);M.big--}
+  if(M.proj.quart)add('Projets autour du stade',e.att*.9);
+  if(M.libreNext){M.libreNext=0;S.pop=cl(S.pop+1.2,5,100);news('Opération prix libre réussie : un stade plein et une ambiance de fête.')}
+  if(M.cinqNext){M.cinqNext=0;S.pop=cl(S.pop+1.5,5,100);news('Places à 5 € : le stade est plein, les médias saluent l’initiative.')}
+  M.brade=0;
+  const r=Math.random();if(r<.015){cashOut('Amendes',25000);news('Coupure d’électricité pendant le match : la rencontre est interrompue vingt minutes. Amende de 25 k€.')}
+  else if(r<.03){cashOut('Amendes',15000);news('Un supporter entre sur la pelouse : le match est arrêté quelques minutes. Amende de 15 k€.')}
+  else if(r<.04){cashOut('Amendes',20000);news('Un objet lancé depuis la tribune touche un joueur adverse : la commission inflige 20 k€ d’amende.')}
+  if(res==='V'&&e.cap&&e.att/e.cap>.9&&Math.random()<.2)news('La ola fait le tour du stade en fin de match.');
+  if(res==='D'&&Math.random()<.15)news('Une partie du public quitte le stade avant la fin, déçue.');
+  if(res==='V'&&Math.random()<.4)m1Mood('ult',1.5),news('Les joueurs vont saluer le virage après la victoire.');
+  M.log.unshift({d:fdate(S.cal[S.day].date,{day:'numeric',month:'short'}),o:cname(f.opp),cat:m1Cat(f.opp),att:e.att,cap:e.cap,t:Math.round(e.tickets),x:extra,res});M.log=M.log.slice(0,20);
+  const k=f.comp==='L'?'Championnat':f.comp==='CUP'?'Coupe':'Autres';M.cmp[k]=(M.cmp[k]||0)+Math.round(e.tickets)});
+// tous les matchs : déplacement, résultats et supporters
+MJH.match.push((f,m)=>{const M=MJ1(),res=m.res||(m.gf>m.ga?'V':m.gf<m.ga?'D':'N');
+  if(!f.home&&!f.neutral){const n=Math.round(fanBase()*.012*(S.ven.rival===f.opp?3:1)*(m1G('ult').mood/60));M.away.unshift(n);M.away=M.away.slice(0,10)}
+  if(f.neutral&&f.comp!=='L'){const n=Math.round(fanBase()*.25);M.away.unshift(n);if(n>(M.awayRec||0)){M.awayRec=n;S.team.mor=cl(S.team.mor+4,0,100);news(`${num(n)} supporters ont fait le déplacement pour la finale, un record pour le club.`)}}
+  ['ult','fam','biz','int'].forEach(k=>m1Mood(k,res==='V'?1.2:res==='D'?-1.2:0));
+  if(S.ven.rival===f.opp){const R=M.riv,k=f.opp;R[k]=cl((R[k]||60)+3,0,100)}
+  if(m.ga-m.gf>=4)M.humil=S.day;if(m.gf-m.ga>=3||(res==='V'&&S.clubs[f.opp].s>=ME().s+8)){M.big=2;M.hype=3}});
+MJH.sign.push(p=>{if(p.ovr>=teamAvg()+5){const M=MJ1();M.hype=4}});
+// fin de saison : objectif d'affluence (199), trophées (178, 200), fidélité (150), sondage (144)
+MJH.end.push(()=>{const M=MJ1(),a=M.att.length?M.att.reduce((x,y)=>x+y,0)/M.att.length:0;
+  if(M.objAtt){const ok=a>=M.objAtt;if(S.brd)S.brd.conf=cl(S.brd.conf+(ok?3:-3),0,100);news(`Objectif d’affluence du conseil (${num(M.objAtt)}) : ${ok?'atteint':'manqué'}, moyenne ${num(Math.round(a))}.`)}
+  if(amb()>=.75&&Math.random()<.6){M.awards.push(S.year+' · meilleure ambiance');S.pop=cl(S.pop+1,5,100);news('Votre public reçoit le trophée de la meilleure ambiance du championnat.')}
+  if(m1Exp()>=8&&Math.random()<.5){M.awards.push(S.year+' · plus beau stade');news('Votre stade est élu plus beau stade de la ligue par les supporters.')}
+  if(S.sum&&S.sum.move==='down'&&S.pop>=55)news('Malgré la relégation, les abonnés restent fidèles : le club garde sa base de supporters.');
+  news(`Tour d’honneur pour le dernier match à domicile : les joueurs remercient le public.`);M.att=[];M.cmp={}});
+MJH.nw.push(()=>{const M=MJ1(),C=ME();M.objAtt=Math.round(Math.min(totCap()*.92,fanBase()*.55)/100)*100;news(`Le conseil fixe un objectif d’affluence moyenne de ${num(M.objAtt)} spectateurs.`)});
+// événements de la MAJ 1
+mjEv('grv',2,()=>S.stad.pr.reduce((a,p,i)=>a+p/TRIBS[i].ref,0)/4>1.3,()=>({t:'Grève des abonnés',txt:'Les groupes de supporters dénoncent des prix trop élevés. Ils menacent de boycotter le prochain match et lancent une pétition.',o:[['Baisser les prix de 15 %',{fx:'m1low',mood:6,pop:1}],['Tenir bon',{fx:'m1grv',mood:-8,pop:-1.5}]]}));
+FX.m1low=()=>{S.stad.pr=S.stad.pr.map(p=>Math.max(3,Math.round(p*.85)))};FX.m1grv=()=>{MJ1().strike=1;MJ1().grv=1};
+mjEv('humil',3,()=>S.mj1&&S.mj1.humil>S.day-8,()=>({t:'Après l’humiliation',txt:'La lourde défaite de la semaine passée a choqué les supporters. Le directeur commercial propose d’offrir les places du prochain match pour s’excuser.',o:[['Offrir le prochain match',{fx:'m1free',pop:2,mood:5}],['Ne rien faire',{pop:-1}]]}));
+FX.m1free=()=>{const M=MJ1();M.cinq=S.year;M.cinqNext=1;M.humil=-99};
+mjEv('chant',2,()=>S.squad.some(p=>(p.hap||65)>70&&p.ovr>=teamAvg()+3),()=>{const p=pick(S.squad.filter(p=>(p.hap||65)>70&&p.ovr>=teamAvg()+3));return {t:'Un chant pour un joueur',txt:`Le virage a créé un chant pour ${p.n}. Il est très touché et dit vouloir rester longtemps au club.`,pid:p.id,o:[['Le relayer sur les réseaux du club',{hap:10,pop:.5}],['Rester discret',{hap:4}]]}});
+mjEv('chantc',2,()=>S.squad.some(p=>p.ovr<teamAvg()-4&&!p.loan&&!p.youth),()=>{const p=pick(S.squad.filter(p=>p.ovr<teamAvg()-4&&!p.loan&&!p.youth));return {t:'Joueur pris pour cible',txt:`Une partie des supporters chante contre ${p.n} après ses dernières sorties. Le joueur est très affecté.`,pid:p.id,o:[['Le défendre publiquement',{hap:8,mood:-3}],['Le laisser hors du groupe un temps',{hap:-10,mood:2}]]}});
+mjEv('pres',2,()=>BRD().conf<45,()=>({t:'Chants contre le président',txt:'Pendant tout le match, une banderole et des chants visent votre gestion. Les médias en parlent.',o:[['Prendre la parole devant les supporters',{pop:1.5,mood:3}],['Ignorer',{pop:-1,mood:-3}]]}));
+mjEv('bus',2,()=>{const n=nextFix();return n&&(S.ven.rival===n.f.opp||isEU(n.f))},()=>({t:'Accueil du bus',txt:'Avant le grand match, les supporters veulent accueillir le bus de l’équipe avec fumigènes et chants dans la rue du stade.',o:[['Autoriser et sécuriser l’accueil',{mor:5,cost:15000,mood:4}],['Refuser pour raison de sécurité',{mood:-4}]]}));
+mjEv('ctr',2,()=>(ME().t.f||'').slice(-3)==='DDD',()=>({t:'Supporters au centre d’entraînement',txt:'Après trois défaites, une centaine de supporters attendent les joueurs à la sortie de l’entraînement pour demander des comptes.',o:[['Laisser le capitaine leur parler',{mor:3,mood:3}],['Fermer les portes du centre',{mood:-5,mor:-1}]]}));
+mjEv('back',1,()=>MZ().th.some(e=>e.dir==='out'&&e.age<=31),()=>{const e=pick(MZ().th.filter(e=>e.dir==='out'&&e.age<=31));return {t:'Les fans réclament un ancien',txt:`Une campagne sur les réseaux demande le retour de ${e.n}, parti à ${e.club}.`,o:[['Promettre de se renseigner',{pop:1}],['Expliquer que la page est tournée',{pop:-.5}]]}});
+mjEv('coachout',2,()=>(ME().t.f||'').slice(-5).split('').filter(x=>x==='D').length>=4,()=>({t:'« Entraîneur démission ! »',txt:'Le stade réclame le départ de l’entraîneur après une série noire. Le conseil vous demande votre position.',o:[['Soutenir l’entraîneur',{pop:-1.5,mor:3}],['Laisser planer le doute',{pop:.5,mor:-3}]]}));
+mjEv('emb',1,()=>true,()=>({t:'Le supporter emblématique',txt:`« Le Grand Momo », supporter célèbre de ${cname(S.me)} depuis 40 ans, publie une tribune dans le journal local sur votre gestion.`,o:[['L’inviter en loge présidentielle',{pop:1,cost:2000}],['Le laisser dire',{}]]}));
+mjEv('doyen',1,()=>true,()=>({t:'Le doyen des supporters',txt:'Le plus vieux supporter du club fête ses 100 ans. Il n’a manqué presque aucun match depuis 1946.',o:[['Lui offrir le coup d’envoi fictif',{pop:1.2,mor:1}],['Lui envoyer un maillot dédicacé',{pop:.5}]]}));
+mjEv('rev',1,()=>m1G('ult').mood<45,()=>({t:'Revendications des groupes',txt:'Les groupes publient une liste : prix bloqués, tribune debout, local au stade et fin des interdictions de stade.',o:[['Accepter le gel des prix',{fx:'m1charte',mood:8}],['Promettre un local',{cost:300000,fx:'m1local',mood:6}],['Refuser en bloc',{mood:-8,pop:-1}]]}));
+FX.m1charte=()=>MJA.m1charte();FX.m1local=()=>{MJ1().local=1};
+mjEv('defi',1,()=>S.pop<30&&BRD().conf<50,()=>({t:'Vote de défiance des supporters',txt:'L’association des supporters organise un vote symbolique contre la direction. Le résultat est sévère.',o:[['Faire son mea culpa',{pop:2,fx:'m1brd'}],['Contester le vote',{pop:-2}]]}));
+FX.m1brd=()=>{if(S.brd)S.brd.conf=cl(S.brd.conf-3,0,100)};
+mjEv('share',1,()=>!S.mj1||!S.mj1.shared,()=>{const C=ME(),L=allIds().filter(i=>S.clubs[i].c===C.c&&S.clubs[i].d>C.d);if(!L.length)return null;const c=pick(L);return {t:'Partager le stade ?',txt:`${cname(c)}, club de la région, cherche un stade pour ses matchs. Il propose un loyer de 6 000 € par semaine, mais la pelouse s’usera plus vite.`,o:[['Accepter la cohabitation',{fx:'m1share'}],['Refuser',{}]]}});
+FX.m1share=()=>{MJ1().shared=1;news('Votre stade accueille désormais aussi les matchs d’un club voisin.')};
+MJH.week.push(()=>{const M=MJ1();if(M.shared){cashIn('Location du stade',6000);S.ven.pitch.q=cl(S.ven.pitch.q-.5,10,100)}});
+mjEv('permis',2,()=>S.ven.proj&&S.ven.proj.phase!=='chantier'&&!S.mj1?.permis,()=>({t:'Permis de construire',txt:'La mairie examine votre projet de stade. Des riverains se plaignent déjà du bruit et du trafic à venir.',o:[['Financer un mur antibruit et un parking (1 M€)',{cost:1e6,fx:'m1permis'}],['Laisser la procédure suivre son cours',{fx:'m1permis2'}]]}));
+FX.m1permis=()=>{MJ1().permis=1;S.ven.cityRel=cl(S.ven.cityRel+6,0,100);news('Permis de construire accordé : les riverains sont rassurés.')};
+FX.m1permis2=()=>{MJ1().permis=1;if(Math.random()<.5){S.ven.cityRel=cl(S.ven.cityRel-5,0,100);news('Recours des riverains : le projet prend du retard et la mairie s’agace.')}else news('Permis accordé sans difficulté.')};
+mjEv('ville',1,()=>S.ven.proj&&!S.mj1?.villeFin,()=>({t:'La ville propose de financer',txt:'La mairie offre de payer 20 % du nouveau stade, en échange d’un droit de regard sur son utilisation et de journées réservées aux associations.',o:[['Accepter',{fx:'m1ville'}],['Refuser : garder la main',{}]]}));
+FX.m1ville=()=>{const P=S.ven.proj,M=MJ1();M.villeFin=1;const o=NEWST[P.i];const v=Math.round((o.cost||2e7)*.2);cashIn('Subventions',v);S.ven.cityRel=cl(S.ven.cityRel+5,0,100);news(`La ville apporte ${eur(v)} au projet de stade.`)};
+mjEv('delay',2,()=>(S.ven.works||[]).length>0,()=>({t:'Retard de chantier',txt:'L’entreprise de travaux annonce un retard : des intempéries et une pénurie de matériaux. Elle propose d’accélérer contre un supplément.',o:[['Payer pour tenir les délais (150 k€)',{cost:150000}],['Accepter le retard',{fx:'m1delay'}]]}));
+FX.m1delay=()=>{(S.ven.works||[]).forEach(w=>{for(const k of ['left','d','days','w'])if(typeof w[k]==='number'){w[k]+=14;break}});news('Les travaux du stade prennent deux semaines de retard.')};
+mjEv('vetuste',2,()=>S.ven.cond<30,()=>({t:'Tribune jugée dangereuse',txt:'Une inspection de la préfecture juge une tribune trop vétuste. Elle peut être fermée tant que des travaux ne sont pas faits.',o:[['Réparer en urgence (400 k€)',{cost:400000,fx:'m1fix'}],['Fermer la tribune quelques matchs',{fx:'m1close'}]]}));
+FX.m1fix=()=>{S.ven.cond=cl(S.ven.cond+15,0,100)};FX.m1close=()=>{S.ven.closed[2]=Math.max(S.ven.closed[2],3);news('La Tribune Est est fermée pour trois matchs à domicile.')};
+mjEv('infirm',1,()=>totCap()>20000&&!S.mj1?.infirm,()=>({t:'Contrôle de sécurité',txt:'La ligue rappelle qu’un stade de plus de 20 000 places doit avoir une infirmerie et des postes de secours conformes.',o:[['Les construire (250 k€)',{cost:250000,fx:'m1inf'}],['Payer l’amende (60 k€)',{cost:60000}]]}));
+FX.m1inf=()=>{MJ1().infirm=1};
+mjEv('orage',1,()=>{const m=mjM();return m>=5&&m<=9},()=>({t:'Orage annoncé',txt:'Météo-France annonce un violent orage pour le prochain match à domicile. L’arbitre pourra suspendre la rencontre.',o:[['Prévoir un plan d’évacuation (10 k€)',{cost:10000,pop:.3}],['Croiser les doigts',{}]]}));
+mjEv('jeuxmi',1,()=>true,()=>({t:'Jeu de la mi-temps',txt:'Un sponsor propose d’organiser un concours de tir à la mi-temps : un fan tente de marquer de 30 mètres pour gagner une voiture.',o:[['Accepter',{cashin:15000,pop:.4}],['Refuser',{}]]}));
+mjEv('ancien',1,()=>HX().leg.length>0,()=>({t:'Journée des anciens',txt:'Les anciens joueurs du club proposent de se réunir au stade avant un match et d’être présentés au public.',o:[['Organiser la journée (20 k€)',{cost:20000,pop:1.2,mor:2}],['Pas cette saison',{}]]}));
+mjEv('matchsup',1,()=>mjM()===6,()=>({t:'Le match des supporters',txt:'Les groupes de supporters demandent à jouer un match sur la pelouse après la saison.',o:[['Accepter',{pop:1,pitch:-4,mood:5}],['Refuser pour protéger la pelouse',{mood:-2}]]}));
+mjEv('entpub',1,()=>{const n=nextFix();return n&&(isEU(n.f)||S.ven.rival===n.f.opp)},()=>({t:'Entraînement public',txt:'Avant le grand match, ouvrir l’entraînement au public pourrait galvaniser les joueurs.',o:[['Ouvrir les portes',{mor:5,pop:.8,fr:-2}],['Huis clos pour préparer la tactique',{}]]}));
+// page « Billetterie et supporters »
+function m1View(){const M=MJ1(),V=S.ven,o=homeOpp(),e=eco(o,false),adv=m1Advice(),grp=M.grp,a=M.att.length?Math.round(M.att.reduce((x,y)=>x+y,0)/M.att.length):0,leg=(HX().leg||[]).map(x=>x.n||x).filter(Boolean).slice(0,6);
+  const avgPr=TRIBS.map((t,i)=>Math.round(t.ref*(.85+cstr(ME().c)*.3)*(1.15-ME().d*.15)));
+  let h=`<div class="head"><h2>Billetterie et supporters</h2><span class="tag">Mise à jour « Le Chaudron »</span></div><div class="grid">`;
+  h+=`<div class="card"><h3>Prochain match à domicile</h3>${mjRow('Adversaire',`<b>${esc(cname(o))}</b> · affiche ${m1Cat(o)}`)}${mjRow('Affluence prévue',`<b>${num(e.att)}</b> / ${num(e.cap)}`)}${mjRow('Recette de billetterie prévue',eur(e.tickets))}${mjRow('Remplissage par tribune',e.trib.map((t,i)=>`${TRIBS[i].n.split(' ').pop()} ${t.cap?Math.round(t.att/t.cap*100):0} %`).join(' · '))}${mjRow('Record d’affluence',M.rec?`${num(M.rec)} (${esc(M.recD)})`:'—')}${mjRow('Moyenne de la saison',a?num(a):'—')}${mjRow('Objectif du conseil',M.objAtt?num(M.objAtt):'—')}
+   <div class="btns">${mjBtn('m1brade','Brader les places restantes (−25 %)',M.brade)}</div></div>`;
+  h+=`<div class="card"><h3>Prix et formules</h3>${mjRow('Prix catégorie A/B/C selon l’affiche',mjBtn('m1cat',M.cat?'Activé ✓':'Activer'))}
+   <table><thead><tr><th>Tribune</th><th class="n">Votre prix</th><th class="n">Moyenne de la ligue</th><th class="n">Conseil</th></tr></thead><tbody>${TRIBS.map((t,i)=>`<tr><td>${esc(M.stands[i]?'Tribune '+M.stands[i]:t.n)}</td><td class="n">${S.stad.pr[i]} €</td><td class="n">${avgPr[i]} €</td><td class="n">${adv[i]} €</td></tr>`).join('')}</tbody></table>
+   <div class="btns">${mjBtn('m1adv','Appliquer les prix conseillés')}${mjBtn('m1auto',M.auto?'Prix automatiques ✓':'Prix automatiques')}</div>
+   ${mjTog('m1tar:jeu',M.tar.jeu,'Tarif jeunes et étudiants')}${mjTog('m1tar:sen',M.tar.sen,'Tarif seniors')}${mjTog('m1tar:fam',M.tar.fam,'Abonnement famille')}${mjTog('m1carte',M.carte,'Carte de membre du club','25 € par an')}${mjTog('m1rev',M.rev,'Bourse officielle de revente','commission sur chaque billet revendu')}
+   <div class="row"><span>Formules hospitalité <span class="mut">niveau ${M.hosp}/3</span></span>${mjBtn('m1hosp',M.hosp>=3?'Maximum':'Améliorer ('+eur(250e3*(M.hosp+1))+')',M.hosp>=3)}</div></div>`;
+  h+=`<div class="card"><h3>Opérations de la saison</h3>${[['libre','Match à prix libre'],['cinq','Places à 5 €'],['ecoles','Places offertes aux écoles (40 k€)'],['benev','Invitation des bénévoles (15 k€)'],['amat','Journée des clubs amateurs (20 k€)']].map(([k,l])=>mjRow(l,mjBtn('m1once:'+k,M[k]===S.year?'Fait cette saison':'Lancer',M[k]===S.year))).join('')}
+   <h3 style="margin-top:10px">Recettes de billetterie par compétition</h3>${Object.keys(M.cmp).length?Object.entries(M.cmp).map(([k,v])=>mjRow(k,eur(v))).join(''):'<span class="mut">Après le premier match à domicile.</span>'}
+   ${mjRow('Prévision sur les matchs restants',eur(e.tickets*Math.max(0,(S.cal.slice(S.day).filter((c,i)=>{const f=fixOf(S.day+i);return f&&f.comp==='L'&&f.home}).length))))}</div>`;
+  h+=`<div class="card"><h3>Affluence de la saison</h3>${mjBars(M.att,'Affluence match par match')}
+   <h3 style="margin-top:10px">Bilan des derniers matchs</h3><div class="scroll" style="max-height:220px"><table><thead><tr><th>Date</th><th>Adversaire</th><th class="n">Spectateurs</th><th class="n">Billets</th><th class="n">Annexes</th></tr></thead><tbody>${M.log.map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.o)} <span class="tag">${l.cat}</span></td><td class="n">${num(l.att)}</td><td class="n">${eur(l.t)}</td><td class="n">${eur(l.x)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Aucun match encore.</td></tr>'}</tbody></table></div></div>`;
+  h+=`<div class="card"><h3>Groupes de supporters</h3>${grp.map(g=>`<div>${meter(`${esc(g.n)} <span class="mut">· ${esc(g.t)}</span>`,g.mood,g.mood<40?'c':'')}<div class="btns" style="margin:2px 0 6px">${mjBtn('m1meet:'+g.k,'Rencontrer les responsables')}</div></div>`).join('')}
+   ${mjRow('Supporters en déplacement (moyenne)',M.away.length?num(Math.round(M.away.reduce((x,y)=>x+y,0)/M.away.length)):'—')}${mjRow('Record de déplacement',M.awayRec?num(M.awayRec):'—')}
+   ${mjRow('Âge moyen du public',`${Math.round(41-(M.tar.jeu?3:0)-(M.secJ?2:0)-(M.young?1:0)+(M.tar.sen?2:0))} ans`)}${mjRow('Répartition des fans',`locaux ${Math.round(70-(M.fanCl?8:0)-MDA().lv*3)} % · région et pays ${Math.round(24+(M.fanCl?8:0))} % · étranger ${Math.round(6+MDA().lv*3)} %`)}
+   ${mjRow('Satisfaction (sondage)',`prix ${Math.round(100-cl((S.stad.pr.reduce((a,p,i)=>a+p/TRIBS[i].ref,0)/4-.7)*80,0,100))} · jeu ${Math.round(cl(50+(ME().t.f||'').slice(-5).split('').reduce((a,x)=>a+(x==='V'?10:x==='D'?-10:0),0),0,100))} · président ${Math.round(BRD().conf)}`)}
+   <div class="btns">${mjBtn('m1ban','Interdictions de stade (20 k€)')}${mjBtn('m1poll:mail','Faire voter le maillot',M.poll===S.year)}${mjBtn('m1fan:sec',M.secJ?'Section jeunes ✓':'Section supporters jeunes (30 k€)',M.secJ)}${mjBtn('m1fan:clubs',M.fanCl?'Fan clubs ✓':'Fan clubs dans le pays (80 k€)',M.fanCl)}${mjBtn('m1charte',M.charte?'Charte signée ✓':'Signer une charte',M.charte)}${mjBtn('m1siege',M.siege?'Siège au conseil ✓':'Un siège au conseil pour les fans',M.siege)}</div></div>`;
+  const rv=Object.entries(M.riv);h+=`<div class="card"><h3>Rivalités</h3>${V.rival!=null?meter(`Rival historique : ${esc(cname(V.rival))}`,M.riv[V.rival]||60,'c'):'<span class="mut">Pas encore de rival désigné.</span>'}${rv.filter(([k])=>+k!==V.rival).map(([k,v])=>meter(esc(cname(+k)),v)).join('')}
+   ${M.friend!=null?mjRow('Club ami',esc(cname(M.friend))):''}<h3 style="margin-top:10px">Hommages</h3>${leg.length?leg.map(n=>`<div class="row"><span>${esc(n)}</span><span>${mjBtn('m1statue:'+n,M.statue.includes(n)?'Statue ✓':'Statue (400 k€)',M.statue.includes(n))} ${[0,1,2,3].filter(i=>!M.stands[i]).slice(0,1).map(i=>mjBtn(`m1stand:${i}|${n}`,'Baptiser la '+TRIBS[i].n+' (50 k€)')).join('')}</span></div>`).join(''):'<span class="mut">Les légendes du club apparaîtront ici.</span>'}</div>`;
+  h+=`<div class="card"><h3>Jour de match</h3>${M1I.map(([k,l])=>mjTog('m1i:'+k,M[k],l)).join('')}
+   <div class="row"><span>Musique de but</span><select onchange="act('mj','m1mus:musB|'+this.value)"><option value="">Aucune</option>${['Hymne du club','Rock des tribunes','Électro du virage'].map(x=>`<option ${M.musB===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="row"><span>Musique d’entrée des joueurs</span><select onchange="act('mj','m1mus:musE|'+this.value)"><option value="">Aucune</option>${['Hymne du club','Thème épique','Chant des supporters'].map(x=>`<option ${M.musE===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   ${mjRow('Note de l’expérience au stade',`<b>${m1Exp()}/10</b>`)}${mjRow('Note écologique',`${m1Eco()}/100`)}${M.awards.length?mjRow('Distinctions',esc(M.awards.join(' · '))):''}</div>`;
+  h+=`<div class="card"><h3>Équipements et confort</h3>${M1INV.map(([k,l,c,d])=>`<div class="row"><span>${l}<br><span class="mut">${d}</span></span>${mjBtn('m1inv:'+k,M[k]?'Installé ✓':eur(c),M[k])}</div>`).join('')}${mjRow('Tram jusqu’au stade',mjBtn('m1tram',M.tram?'En service ✓':'Négocier (1,5 M€)',M.tram))}</div>`;
+  h+=`<div class="card"><h3>Style et terrain</h3>${Object.entries(M1STY).map(([k,s])=>mjRow(s.n,mjBtn('m1style:'+k,M.style===k?'Actuel ✓':eur(s.c),M.style===k))).join('')}
+   <div class="row"><span>Dimensions du terrain</span><span>${[['etroit','Étroit'],['std','Standard'],['large','Large']].map(([k,l])=>`<button class="sm ${M.dims===k?'pri':''}" data-a="mj" data-v="m1dims:${k}">${l}</button>`).join(' ')}</span></div><p class="mut">Un terrain étroit aide une équipe défensive, un terrain large une équipe joueuse.</p>
+   <h3 style="margin-top:10px">Projets autour du stade</h3>${M1P.map(([k,l,c,t,v])=>mjRow(`${l} <span class="mut">${t==='match'?'recette chaque match':t==='hiver'?eur(v)+' par semaine en hiver':eur(v)+' par semaine'}</span>`,mjBtn('m1proj:'+k,M.proj[k]?'En service ✓':eur(c),M.proj[k]))).join('')}</div>`;
+  return h+'</div>'}
+MJA.m1hosp=()=>{const M=MJ1();if(M.hosp>=3)return;if(!pay(250e3*(M.hosp+1),'Travaux et équipements'))return;M.hosp++;news('Les formules hospitalité du stade montent en gamme.')};
+mjPage('infra','billet','Billetterie et supporters',m1View);
+// ========== MAJ 2 « Coffre-fort » : droits TV, sponsors, propriétaires et règles d'argent ==========
+const M2D={aud:[],radio:0,media:0,emis:0,adv:[],loans:[],owner:null,omood:60,ipo:0,px:[],shares:0,div:0,plac:0,reserve:0,aff:0,partners:{},agence:0,dircom:0,club:0,obj:0,objY:-1,comHist:[],lawyer:0,transp:0,reports:[],tvF:1,para:0,parW:0,taxed:0,awards:[],val:[],infl:1,crisis:0,bulle:0,cap:null,triche:[],alliance:0,lobby:0,subv:-1,lic:0,leakY:-1};
+const MJ2=()=>{const m=S.mj2||(S.mj2={});for(const k in M2D)if(m[k]==null)m[k]=JSON.parse(JSON.stringify(M2D[k]));if(!m.owner)m.owner=pick(['local','fonds','milliardaire','famille']);if(m.cap==null)m.cap=m2Rules(ME().c);return m};
+const M2OWN={local:['Entrepreneur local passionné','Patient, veut un club proche de sa ville.'],fonds:['Fonds d’investissement','Veut faire grimper la valeur du club pour revendre.'],milliardaire:['Milliardaire étranger','Veut des titres vite, et coupe les fonds sinon.'],famille:['Famille fondatrice','Attachée à l’histoire, déteste les dettes.']};
+const m2SeasonTV=()=>{try{return tvWeek()*(typeof TVW==='number'?TVW:40)}catch(e){return 0}};
+const m2Rev=()=>{const F=S.fy.rev||{};return Object.entries(F).filter(([k])=>!(typeof NOTREV!=='undefined'&&NOTREV.includes(k))).reduce((a,[,v])=>a+v,0)};
+const m2Credit=()=>{const M=MJ2(),debt=(S.ven.loans||[]).reduce((a,L)=>a+(L.bal||0),0)+M.loans.reduce((a,L)=>a+L.bal,0),rv=Math.max(1,m2Rev()*52/Math.max(1,S.day/7+1));let n=cl(Math.round(80-debt/rv*40+(S.money>0?5:-20)+(M.transp?5:0)),5,100);return n};
+const m2Grade=n=>n>=80?'AA':n>=65?'A':n>=50?'BBB':n>=35?'BB':n>=20?'B':'C';
+const m2Rate=()=>+(2.5+ME().d*.8+(100-m2Credit())/20).toFixed(1);
+// règles d'argent par pays (151, 152, 193, 194)
+function m2Rules(c){const k=CO[c].k,h=hsh(CO[c].n);return {cap:k==='ESP'?.7:k==='FRA'?.75:h%3===0?.7:0,lux:k==='ENG'?0:.5,ratio:.7,agent:k==='FRA'?.1:.12}}
+const m2Wages=()=>S.squad.filter(p=>!p.loan).reduce((a,p)=>a+(p.w||0),0)*52;
+const m2Cap=()=>{const r=MJ2().cap;return r.cap?Math.round(Math.max(2e6,m2Rev()*52/Math.max(1,S.day/7+1))*r.cap):0};
+// partenaires supplémentaires (51 à 55, 84 à 87, 94 à 96)
+const M2PART=[['train','Sponsor du maillot d’entraînement',.08,''],['trib','Naming d’une tribune',.12,''],['acad','Sponsor du centre de formation',.06,'Veut voir des jeunes en équipe première.'],['fem','Sponsor de l’équipe féminine',.04,''],['reg','Partenaires régionaux (PME du coin)',.05,'Très fidèles.'],['air','Compagnie aérienne partenaire',.05,'Prend en charge une partie des déplacements.'],['auto','Constructeur automobile partenaire',.04,'Voitures de fonction pour les joueurs : moral en hausse.'],['sante','Clinique partenaire',.03,'Suivi médical à prix réduit.'],['paris','Opérateur de paris sportifs',.15,'Paie beaucoup, mais une partie des fans désapprouve.'],['ethi','Marque responsable (éthique)',.05,'Améliore l’image du club.'],['etr','Sponsor d’un pays étranger',.2,'Grosse somme, risque de polémique.']];
+const m2PVal=k=>{const o=M2PART.find(x=>x[0]===k);return o?Math.round(sponRef()*o[2]*(1+MJ2().agence*.08+MJ2().dircom*.06)/1000)*1000:0};
+MJA.m2part=k=>{const M=MJ2();if(M.partners[k]){delete M.partners[k];news('Partenariat résilié.');return}if(Object.keys(M.partners).length>=7){toast('Sept partenaires au maximum.');return}if(k==='fem'&&!(S.fem&&S.fem.on)){toast('Il faut d’abord une équipe féminine.');return}
+  if(k==='paris'&&MJ2().cap.agent===.1&&Math.random()<.3){toast('La loi de votre pays limite ce type de sponsor : refus de la ligue.');return}
+  M.partners[k]={y:S.year,amt:m2PVal(k),yrs:RI(1,3)};if(k==='paris'){S.pop=cl(S.pop-2,5,100);m1Mood&&m1Mood('fam',-6)}if(k==='ethi')S.pop=cl(S.pop+1,5,100);if(k==='etr'&&Math.random()<.4)news('Polémique : la presse s’interroge sur l’origine de l’argent de votre nouveau sponsor.');news(`Nouveau partenaire : ${M2PART.find(x=>x[0]===k)[1].toLowerCase()} pour ${eur(M.partners[k].amt)} par saison.`)};
+MJA.m2hire=k=>{const M=MJ2();if(M[k])return;const c=k==='agence'?120000:90000;if(!pay(c,'Divers'))return;M[k]=1;news(k==='agence'?'Une agence de marketing travaille désormais pour le club.':'Un directeur commercial expérimenté rejoint le club.')};
+MJA.m2tog=k=>{const M=MJ2();M[k]=M[k]?0:1};
+// financement : avance TV (45), prêt d'actionnaire (105), Bourse (107, 108), dividendes (110), placements (129), affacturage (118), prêt transfert (117), hypothèque (115)
+const m2Loan=(n,amt,wk,rate)=>{const M=MJ2();cashIn('Emprunt bancaire',amt);M.loans.push({n,bal:Math.round(amt*(1+rate/100*wk/52)),wk:Math.round(amt*(1+rate/100*wk/52)/wk)});news(`${n} : ${eur(amt)} encaissés, remboursés sur ${Math.round(wk/52*10)/10} saison(s) à ${rate} %.`)};
+MJA.m2adv=()=>{const M=MJ2();if(M.adv.includes(S.year)){toast('Une avance par saison.');return}const v=Math.round(m2SeasonTV()*.3/1e4)*1e4;if(v<1e5){toast('Droits TV trop faibles.');return}M.adv.push(S.year);m2Loan('Avance sur droits TV',v,30,m2Rate()+1)};
+MJA.m2sh=()=>{const M=MJ2();if(M.shLoan){toast('Un prêt d’actionnaire est déjà en cours.');return}const v=Math.round(clubVal()*.05/1e5)*1e5;M.shLoan=1;m2Loan('Prêt de l’actionnaire',v,104,1);M.omood=cl(M.omood-5,0,100)};
+MJA.m2mort=()=>{const M=MJ2();if(S.ven.own!=='prop'){toast('Le stade doit appartenir au club.');return}if(M.mort){toast('Le stade est déjà hypothéqué.');return}M.mort=1;m2Loan('Hypothèque sur le stade',Math.round(buyPrice()*.4/1e5)*1e5,260,m2Rate())};
+MJA.m2trl=()=>{const M=MJ2();if(!winOpen()){toast('Pendant le mercato seulement.');return}if(M.trl===S.year){toast('Un prêt par saison.');return}M.trl=S.year;m2Loan('Prêt pour un transfert',Math.round(clubVal()*.08/1e5)*1e5,104,m2Rate())};
+MJA.m2ipo=()=>{const M=MJ2();if(M.ipo)return;if(ME().d>0||clubVal()<3e7){toast('Il faut être en première division et valoir au moins 30 M€.');return}M.ipo=1;M.px=[100];const v=Math.round(clubVal()*.2/1e5)*1e5;cashIn('Augmentation de capital',v);if(S.brd){S.brd.sh.pet=(S.brd.sh.pet||0)+5;S.brd.sh.me=Math.max(5,S.brd.sh.me-5)}news(`Introduction en Bourse réussie : ${eur(v)} levés. Le cours de l’action suivra désormais vos résultats.`)};
+MJA.m2div=()=>{const M=MJ2();if(!M.ipo||M.div===S.year){toast(M.ipo?'Un dividende par saison.':'Le club n’est pas coté.');return}const v=Math.round(Math.max(0,S.money)*.05/1e4)*1e4;if(!v||!pay(v,'Dividendes'))return;M.div=S.year;M.omood=cl(M.omood+8,0,100);if(S.brd)S.brd.conf=cl(S.brd.conf+4,0,100);news(`Dividende versé aux actionnaires : ${eur(v)}.`)};
+MJA.m2plac=x=>{const M=MJ2();if(x==='out'){if(!M.plac)return;cashIn('Placements',M.plac);news(`Placements récupérés : ${eur(M.plac)}.`);M.plac=0;return}const v=Math.round(Math.max(0,S.money-M.reserve)*.3/1e4)*1e4;if(v<1e5){toast('Pas assez de trésorerie disponible au-dessus de la réserve.');return}cashOut('Placements',v);M.plac+=v;news(`${eur(v)} placés en produits financiers.`)};
+MJA.m2res=x=>{MJ2().reserve=Math.max(0,+x||0)};
+MJA.m2aff=()=>{const M=MJ2(),pend=(S.mx&&S.mx.pend)||[];const v=Math.round(clubVal()*.02/1e4)*1e4;if(M.aff===S.year){toast('Une fois par saison.');return}M.aff=S.year;cashIn('Affacturage',Math.round(v*.92));news(`Affacturage : la banque avance ${eur(Math.round(v*.92))} sur les paiements de transferts à venir (8 % de frais).`)};
+MJA.m2cut=k=>{const M=MJ2();if(M.cut===S.year){toast('Une mesure d’urgence par saison.');return}M.cut=S.year;
+  if(k==='def'){S.squad.forEach(p=>p.hap=cl((p.hap||65)-6,0,100));cashIn('Salaires différés',Math.round(m2Wages()*.08));news('Les joueurs acceptent de différer une partie de leurs salaires. Le vestiaire grince des dents.')}
+  if(k==='baisse'){S.squad.forEach(p=>{p.w=Math.round((p.w||0)*.9);p.hap=cl((p.hap||65)-10,0,100)});news('Baisse collective de 10 % des salaires pour sauver le club.')}
+  if(k==='staff'){for(const s of Object.values(S.staff||{}))if(s&&s.sal)s.sal=Math.round(s.sal*.85);news('Le staff est réduit : 15 % d’économies, mais moins de qualité.');for(const s of Object.values(S.staff||{}))if(s&&s.r)s.r=Math.max(20,s.r-3)}};
+MJA.m2lawyer=()=>{const M=MJ2();if(M.lawyer)return;if(!pay(80000,'Divers'))return;M.lawyer=1;news('Un cabinet d’avocats spécialisé en droit du sport défend désormais le club.')};
+MJA.m2lob=()=>{const M=MJ2();if(M.lobby===S.year)return;if(!pay(150000,'Divers'))return;M.lobby=S.year;news('Vous dépensez pour influencer le prochain vote de la ligue.')};
+MJA.m2all=()=>{const M=MJ2();M.alliance=M.alliance?0:1;news(M.alliance?'Vous formez une alliance de clubs pour peser dans les votes de la ligue.':'Vous quittez l’alliance de clubs.')};
+// hebdo : partenaires, emprunts, Bourse, placements, radio, vidéos, parachute
+MJH.week.push(()=>{const M=MJ2(),m=mjM();
+  for(const k in M.partners){const P=M.partners[k];cashIn('Partenariats',Math.round(P.amt/52));if(k==='air')cashIn('Frais de déplacement (remboursés)',1200);if(k==='auto')S.team.mor=cl(S.team.mor+.05,0,100)}
+  M.loans.forEach(L=>{const p=Math.min(L.bal,L.wk);L.bal-=p;cashOut('Remboursement d’emprunt',p)});M.loans=M.loans.filter(L=>L.bal>0);
+  if(M.plac)M.plac=Math.round(M.plac*(1+R(-.004,.008)));
+  if(M.ipo){const f=(ME().t.f||'').slice(-1),last=M.px[M.px.length-1]||100;M.px.push(+(last*(1+(f==='V'?.02:f==='D'?-.025:0)+R(-.01,.01))).toFixed(2));M.px=M.px.slice(-60)}
+  if(M.radio)cashIn('Droits radio',Math.round(sponRef()*.01/52));if(M.media)cashIn('Partenariat média',Math.round(sponRef()*.015/52));if(M.emis)cashIn('Émission du club',1500);
+  if(MDA().lv)cashIn('Vidéos sur les réseaux',Math.round((MDA().subs||0)*.002));
+  if(M.parW>0){M.parW--;cashIn('Parachute (relégation)',M.para)}
+  if(M.club)cashIn('Club d’affaires',Math.round(800+S.pop*30));
+  if(S.money<M.reserve&&M.plac>0){const v=Math.min(M.plac,M.reserve-S.money);M.plac-=v;cashIn('Placements',v);news('Réserve de trésorerie : une partie des placements est récupérée automatiquement.')}
+  if(m===1&&S.cal[S.day].date.slice(8)<='07')M.val.push(Math.round(clubVal()/1e5)/10)});
+// match : audiences (7, 8)
+MJH.match.push((f,m)=>{const M=MJ2(),o=S.clubs[f.opp];const a=Math.round((S.pop*12000+o.s*o.s*40)*(isEU(f)?2.5:f.comp==='CUP'?1.3:1)*(S.ven.rival===f.opp?1.8:1)*[1,.35,.12][ME().d]);M.aud.unshift({d:fdate(S.cal[S.day].date,{day:'numeric',month:'short'}),o:o.n,a});M.aud=M.aud.slice(0,20)});
+// fin de saison : licences, parachute, prime de montée, taxe de luxe, rapport annuel, objectif commercial, trophée de gestion
+MJH.end.push(()=>{const M=MJ2(),C=ME(),s=S.sum;
+  const lic=Math.round(S.pop*S.pop*[60,20,6][C.d]*(.5+cstr(C.c)));if(lic>5000){cashIn('Licences (jeu vidéo, cartes, produits)',lic);news(`Licences de la saison (jeu vidéo, cartes à collectionner, produits dérivés) : ${eur(lic)}.`)}
+  if(s&&s.move==='down'){M.para=Math.round(m2SeasonTV()*.35/40);M.parW=40;news(`Relégation : le club touchera un parachute de ${eur(M.para*40)} sur la saison prochaine.`)}
+  if(s&&s.move==='up'){const v=Math.round(sponRef()*.25/1e4)*1e4;cashIn('Prime de montée',v);news(`Prime de montée versée par la ligue : ${eur(v)}.`)}
+  const cap=m2Cap(),w=m2Wages();if(cap&&w>cap){const t=Math.round((w-cap)*M.cap.lux);if(t>0){cashOut('Taxe de luxe',t);M.taxed++;news(`Masse salariale au-dessus du plafond de la ligue : taxe de luxe de ${eur(t)}.`)}}
+  const rv=m2Rev(),dep=Object.values(S.fy.dep||{}).reduce((a,b)=>a+b,0);M.reports.unshift({y:seasonLbl(),rv:Math.round(rv),dep:Math.round(dep),res:Math.round(rv-dep),val:clubVal(),cr:m2Grade(m2Credit())});M.reports=M.reports.slice(0,10);
+  const com=Object.entries(S.fy.rev||{}).filter(([k])=>/Sponsor|Partenariat|Boutique|Licences|Hospital/i.test(k)).reduce((a,[,v])=>a+v,0);M.comHist.push({y:seasonLbl(),v:Math.round(com)});M.comHist=M.comHist.slice(-8);
+  if(M.obj&&M.objY===S.year){const ok=com>=M.obj;if(S.brd)S.brd.conf=cl(S.brd.conf+(ok?3:-3),0,100);news(`Objectif commercial (${eur(M.obj)}) : ${ok?'atteint':'manqué'} avec ${eur(com)}.`)}
+  if(rv-dep>0&&S.money>0&&m2Credit()>=70&&Math.random()<.35){M.awards.push(seasonLbl());cashIn('Primes de la ligue',100000);news('Trophée du meilleur gestionnaire : la ligue récompense la bonne gestion de votre club (100 k€).')}
+  M.omood=cl(M.omood+(M.owner==='milliardaire'?(s&&s.pos<=3?8:-8):M.owner==='fonds'?(clubVal()>(M.lastVal||0)?6:-6):M.owner==='famille'?(m2Credit()>60?5:-6):(S.pop>50?4:-3)),0,100);M.lastVal=clubVal();
+  for(const k in M.partners){const P=M.partners[k];if(S.year-P.y+1>=P.yrs){delete M.partners[k];news(`Fin du contrat de partenariat : ${M2PART.find(x=>x[0]===k)[1].toLowerCase()}. Vous pouvez le renouveler.`)}}
+  M.infl=+(M.infl*1.02).toFixed(3)});
+MJH.nw.push(()=>{const M=MJ2();M.obj=Math.round(sponRef()*1.3/1e5)*1e5;M.objY=S.year;news(`Le conseil fixe un objectif de revenus commerciaux : ${eur(M.obj)} cette saison.`)});
+// événements de la MAJ 2
+mjEv('tvko',1,()=>!S.mj2||S.mj2.tvko!==S.year,()=>({t:'Le diffuseur ne paie plus',txt:'Le principal diffuseur du championnat est en difficulté et suspend ses paiements. Tous les clubs perdent une partie de leurs droits cette saison.',o:[['Encaisser le coup',{fx:'m2tvko'}],['Rejoindre les clubs qui portent plainte (avocat)',{fx:'m2tvko2'}]]}));
+FX.m2tvko=()=>{const M=MJ2();M.tvko=S.year;const v=Math.round(m2SeasonTV()*.12);cashOut('Droits TV (pertes)',v);news(`Défaillance du diffuseur : ${eur(v)} de droits perdus.`)};
+FX.m2tvko2=()=>{const M=MJ2();M.tvko=S.year;const v=Math.round(m2SeasonTV()*.12*(M.lawyer?.4:.8));cashOut('Droits TV (pertes)',v);news(`Grâce à la procédure, la perte est limitée à ${eur(v)}.`)};
+mjEv('docu',1,()=>S.pop>45&&!(S.mj2&&S.mj2.docu),()=>({t:'Un documentaire sur le club',txt:'Une plateforme de streaming veut filmer toute votre saison, y compris dans le vestiaire. Elle paie bien, mais certains joueurs n’aiment pas les caméras.',o:[['Accepter (caméras partout)',{cashin:600000,pop:3,mor:-3,fx:'m2docu'}],['Accepter sans le vestiaire',{cashin:250000,pop:1.5,fx:'m2docu'}],['Refuser',{}]]}));
+FX.m2docu=()=>{MJ2().docu=1};
+mjEv('excl',1,()=>S.squad.some(p=>p.ovr>=teamAvg()+5),()=>{const p=pick(S.squad.filter(p=>p.ovr>=teamAvg()+5));return {t:'Interview exclusive',txt:`Une chaîne propose d’acheter une interview exclusive de ${p.n}.`,pid:p.id,o:[['Accepter',{cashin:80000,hap:-3}],['Refuser',{}]]}});
+mjEv('boude',1,()=>(ME().t.f||'').slice(-2)==='DD',()=>({t:'Conflit avec une chaîne',txt:'Une émission a moqué votre club pendant dix minutes. Vos conseillers proposent de boycotter ce diffuseur.',o:[['Boycotter la chaîne',{pop:1,fx:'m2boude'}],['Laisser passer',{}]]}));
+FX.m2boude=()=>{cashOut('Droits TV (pertes)',30000);news('Le club boycotte une chaîne de télévision : petite perte de droits, mais les fans apprécient.')};
+mjEv('clair',1,()=>true,()=>({t:'Diffusion en clair',txt:'Une chaîne gratuite veut diffuser votre prochain match. Moins d’argent qu’une chaîne payante, mais énormément de nouveaux spectateurs.',o:[['Accepter',{pop:2,cashin:20000}],['Préférer la chaîne payante',{cashin:60000}]]}));
+mjEv('pirat',1,()=>true,()=>({t:'Piratage des matchs',txt:'Le piratage des matchs explose. La ligue propose une cotisation des clubs pour financer la lutte.',o:[['Payer la cotisation (40 k€)',{cost:40000}],['Refuser',{fx:'m2pirat'}]]}));
+FX.m2pirat=()=>{if(Math.random()<.5){const v=Math.round(m2SeasonTV()*.04);cashOut('Droits TV (pertes)',v);news(`Le piratage fait baisser les droits de la ligue : ${eur(v)} en moins pour le club.`)}};
+mjEv('vote',1,()=>true,()=>({t:'Vote sur la répartition des droits',txt:'Les présidents votent un nouveau partage des droits TV : plus d’égalité, ou plus de mérite sportif ?',o:[['Voter pour plus d’égalité',{fx:'m2vote1'}],['Voter pour plus de mérite',{fx:'m2vote2'}]]}));
+FX.m2vote1=()=>{const big=ME().s>=lgMean(ME().c,ME().d)+3,win=Math.random()<.5+(MJ2().alliance?.15:0)+(MJ2().lobby===S.year?.15:0);if(win){const v=Math.round(m2SeasonTV()*(big?-.03:.04));v>0?cashIn('Droits TV (réforme)',v):cashOut('Droits TV (pertes)',-v);news(`La réforme passe : plus d’égalité dans le partage (${v>=0?'+':''}${eur(v)} pour vous).`)}else news('La réforme est rejetée.')};
+FX.m2vote2=()=>{const big=ME().s>=lgMean(ME().c,ME().d)+3,win=Math.random()<.5+(MJ2().alliance?.15:0)+(MJ2().lobby===S.year?.15:0);if(win){const v=Math.round(m2SeasonTV()*(big?.04:-.03));v>0?cashIn('Droits TV (réforme)',v):cashOut('Droits TV (pertes)',-v);news(`La réforme passe : plus de mérite sportif (${v>=0?'+':''}${eur(v)} pour vous).`)}else news('La réforme est rejetée.')};
+mjEv('chaine',1,()=>true,()=>({t:'La ligue lance sa chaîne',txt:'La ligue veut créer sa propre chaîne au lieu de vendre les droits. Pari risqué : succès énorme ou échec retentissant.',o:[['Soutenir le projet',{fx:'m2ch'}],['S’y opposer',{}]]}));
+FX.m2ch=()=>{const v=Math.round(m2SeasonTV()*.08);if(Math.random()<.5){cashIn('Droits TV (réforme)',v);news(`La chaîne de la ligue est un succès : ${eur(v)} de plus pour le club.`)}else{cashOut('Droits TV (pertes)',v);news(`La chaîne de la ligue est un échec : ${eur(v)} perdus.`)}};
+mjEv('greve',1,()=>true,()=>({t:'Litige avec les diffuseurs',txt:'Un litige oppose la ligue aux diffuseurs : les paiements sont gelés pendant un mois.',o:[['Patienter',{fx:'m2gel'}]]}));
+FX.m2gel=()=>{const v=Math.round(m2SeasonTV()/12);cashOut('Droits TV (gel des paiements)',v);MJ2().gel=v;news('Paiements TV gelés : ils seront versés plus tard.')};
+MJH.week.push(()=>{const M=MJ2();if(M.gel&&Math.random()<.15){cashIn('Droits TV (rattrapage)',M.gel);news('Fin du litige : les droits TV gelés sont versés.');M.gel=0}});
+mjEv('superl',1,()=>ME().d===0&&ME().s>=70,()=>({t:'Projet de Super Ligue',txt:'Des grands clubs vous invitent à fonder une ligue fermée. Énormément d’argent promis, mais les supporters et la fédération sont furieux.',o:[['Signer',{cashin:5e6,pop:-12,fx:'m2sl'}],['Refuser publiquement',{pop:4}]]}));
+FX.m2sl=()=>{if(S.brd)S.brd.conf=cl(S.brd.conf+5,0,100);if(S.ven)S.ven.ultra.mood=cl(S.ven.ultra.mood-25,0,100);news('Votre club rejoint le projet de Super Ligue. Les supporters manifestent devant le stade.')};
+mjEv('spexig',1,()=>S.spon&&S.spon.active&&S.spon.active.length>0,()=>{const s=pick(S.spon.active);return {t:'Un sponsor menace de partir',txt:`Votre partenaire ${s.n||'principal'} est déçu par les résultats et l’image du club. Il demande une remise ou une action marketing.`,o:[['Accorder une remise de 10 %',{fx:'m2rem'}],['Organiser une opération avec les joueurs',{fr:-3,mor:-1}],['Refuser',{fx:'m2leave'}]]}});
+FX.m2rem=()=>{const s=S.spon.active[0];if(s)s.amt=Math.round(s.amt*.9)};FX.m2leave=()=>{if(Math.random()<.3){const s=S.spon.active.shift();if(s)news(`${s.n||'Le sponsor'} rompt son contrat avec le club.`)}};
+mjEv('spot',1,()=>true,()=>({t:'Tournage publicitaire',txt:'Un sponsor veut tourner une publicité avec cinq joueurs, à la place d’une séance d’entraînement.',o:[['Accepter',{cashin:90000,fr:-2,tac:0}],['Refuser',{}]]}));
+mjEv('mece',1,()=>S.pop>40,()=>({t:'Mécénat',txt:'Une grande entreprise propose de financer la fondation du club pour un an.',o:[['Accepter',{pop:1.5,cashin:50000}],['Refuser',{}]]}));
+mjEv('own',2,()=>S.mj2&&S.mj2.omood<35,()=>{const M=MJ2(),T={milliardaire:'Le propriétaire est impatient : sans résultats rapides, il coupera les fonds.',fonds:'Le fonds actionnaire veut vendre le club et exige de faire grimper sa valeur.',famille:'La famille fondatrice s’inquiète de la dette et demande des économies.',local:'Votre propriétaire demande à récupérer une partie de ses avances.'}[M.owner];return {t:'Le propriétaire s’impatiente',txt:T,o:[['Promettre des résultats',{fx:'m2own1'}],['Rembourser une partie (500 k€)',{cost:500000,fx:'m2own2'}]]}});
+FX.m2own1=()=>{const M=MJ2();M.omood=cl(M.omood+5,0,100);if(S.brd)S.brd.conf=cl(S.brd.conf-3,0,100)};FX.m2own2=()=>{MJ2().omood=cl(MJ2().omood+15,0,100)};
+mjEv('multi',1,()=>S.mj2&&S.mj2.owner==='fonds',()=>({t:'Multipropriété',txt:'Le fonds propriétaire rachète aussi un club d’un autre pays. Il veut faire circuler des joueurs entre les deux clubs.',o:[['Accepter : nouveau club partenaire',{fx:'m2multi'}],['Refuser',{fx:'m2own1'}]]}));
+FX.m2multi=()=>{news('Le club fait désormais partie d’un réseau de clubs : des prêts de jeunes seront plus faciles.');if(S.net)S.net.inv=(S.net.inv||0)+1};
+mjEv('creance',1,()=>true,()=>({t:'Un club ne paie pas',txt:'Un club qui vous doit un paiement de transfert annonce un retard de plusieurs mois.',o:[['Saisir la FIFA',{fx:'m2cre'}],['Accepter un étalement',{}]]}));
+FX.m2cre=()=>{if(MJ2().lawyer||Math.random()<.5){cashIn('Recettes exceptionnelles',80000);news('La FIFA condamne le club débiteur : vous touchez 80 k€ de pénalités.')}else news('La procédure n’aboutit pas.')};
+mjEv('retard',3,()=>S.money<0,()=>({t:'Retards de salaires',txt:'La trésorerie est vide : les salaires de ce mois risquent d’être versés en retard. Les joueurs s’inquiètent.',o:[['Vendre un joueur en urgence',{fx:'m2urg'}],['Demander un plan de sauvetage au propriétaire',{fx:'m2sauv'}],['Payer en retard',{mor:-8,fx:'m2late'}]]}));
+FX.m2urg=()=>{const p=[...S.squad].filter(p=>!p.loan).sort((a,b)=>pval(b)-pval(a))[1];if(p){S.tl[p.id]=rnd(pval(p)*.8);news(`${p.n} est mis en vente en urgence.`)}};
+FX.m2sauv=()=>{const M=MJ2();if(M.omood>=40){cashIn('Augmentation de capital',1.5e6);M.omood=cl(M.omood-15,0,100);news('Le propriétaire injecte 1,5 M€ en échange d’un plan d’économies.')}else{if(S.brd)S.brd.conf=cl(S.brd.conf-10,0,100);news('Le propriétaire refuse : un administrateur judiciaire est évoqué.')}};
+FX.m2late=()=>{S.squad.forEach(p=>p.hap=cl((p.hap||65)-8,0,100))};
+mjEv('crise',1,()=>!(S.mj2&&S.mj2.crisis>S.year-4),()=>({t:'Crise économique',txt:'Une crise économique frappe le pays : les sponsors réduisent leurs budgets et le public consomme moins.',o:[['Baisser les prix pour garder le public',{fx:'m2cri1',pop:1}],['Garder le cap',{fx:'m2cri2'}]]}));
+FX.m2cri1=()=>{MJ2().crisis=S.year;S.stad.pr=S.stad.pr.map(p=>Math.max(3,Math.round(p*.9)))};FX.m2cri2=()=>{MJ2().crisis=S.year;const v=Math.round(sponRef()*.08);cashOut('Crise économique',v);news(`La crise coûte ${eur(v)} au club cette saison.`)};
+mjEv('alerte',1,()=>true,()=>({t:'Lanceur d’alerte',txt:'Un ancien employé affirme dans la presse que certains comptes du club sont douteux. La ligue ouvre une enquête.',o:[['Publier tous les comptes',{fx:'m2transp',pop:1}],['Laisser l’avocat gérer',{fx:'m2enq'}]]}));
+FX.m2transp=()=>{MJ2().transp=1;news('Le club publie ses comptes : l’enquête est classée.')};
+FX.m2enq=()=>{const M=MJ2();if(!M.lawyer&&Math.random()<.4){cashOut('Amendes',200000);news('L’enquête aboutit : 200 k€ d’amende.')}else news('L’enquête est classée sans suite.')};
+mjEv('triche',1,()=>true,()=>{const C=ME(),L=S.lg[lk(C.c,C.d)].filter(i=>i!==S.me);const c=pick(L);return {t:'Un club sanctionné',txt:`${cname(c)} est sanctionné pour des comptes falsifiés : retrait de points et interdiction de recruter.`,o:[['Saluer la décision',{pop:.5,fx:'m2tri'}],['Ne pas commenter',{fx:'m2tri'}]],cc:c}});
+FX.m2tri=M=>{const c=M.cc;if(c!=null&&S.clubs[c]){S.clubs[c].t.pts=Math.max(0,(S.clubs[c].t.pts||0)-6);MJ2().triche.push(cname(c))}};
+mjEv('impot',1,()=>S.ven.own==='prop',()=>({t:'Impôt local',txt:'La mairie réclame la taxe foncière annuelle sur votre stade.',o:[['Payer',{fx:'m2tax'}]]}));
+FX.m2tax=()=>{const v=Math.round(totCap()*4);cashOut('Impôts et taxes',v);news(`Taxe foncière du stade : ${eur(v)}.`)};
+mjEv('subv',1,()=>S.mj2&&S.mj2.subv!==S.year&&S.acad&&S.acad.y.length>=10,()=>({t:'Subvention de la région',txt:'La région aide les clubs qui forment des jeunes du coin.',o:[['Monter le dossier',{fx:'m2sub'}]]}));
+FX.m2sub=()=>{MJ2().subv=S.year;cashIn('Subventions',120000);news('La région verse 120 k€ au club pour sa formation.')};
+mjEv('fuite',1,()=>S.mj2&&S.mj2.leakY!==S.year,()=>({t:'Fuite de documents',txt:'Des contrats du club se retrouvent dans la presse. Les montants font jaser.',o:[['Porter plainte',{cost:30000,fx:'m2leak'}],['Ne rien dire',{pop:-1,fx:'m2leak'}]]}));
+FX.m2leak=()=>{MJ2().leakY=S.year};
+mjEv('fonds',2,()=>S.money<0&&!(S.mj2&&S.mj2.fds===S.year),()=>({t:'Fonds de soutien de la ligue',txt:'La ligue propose un prêt de soutien à taux bas, contre un encadrement de la masse salariale.',o:[['Accepter (1 M€)',{fx:'m2fds'}],['Refuser',{}]]}));
+FX.m2fds=()=>{MJ2().fds=S.year;m2Loan('Prêt du fonds de soutien',1e6,104,1)};
+mjEv('bulle',1,()=>true,()=>({t:'Bulle des transferts',txt:'Les prix des joueurs s’envolent partout en Europe. Les experts parlent d’une bulle.',o:[['Vendre pendant que les prix sont hauts',{fx:'m2bul'}],['Attendre',{}]]}));
+FX.m2bul=()=>{MJ2().bulle=S.year;news('Vous profitez de la bulle : vos offres de vente partent 10 % plus haut cette saison.')};
+// page « Économie du club »
+function m2View(){const M=MJ2(),C=ME(),tvS=m2SeasonTV(),rv=m2Rev(),F=S.fy.rev||{},tvP=Object.entries(F).filter(([k])=>/Droits TV|droits|Primes UEFA/i.test(k)).reduce((a,[,v])=>a+v,0),cr=m2Credit(),O=M2OWN[M.owner],R0=M.cap,cap=m2Cap(),w=m2Wages();
+  const lg=S.lg[lk(C.c,C.d)],rich=[...lg].map(i=>({i,v:i===S.me?Math.round(rv*52/Math.max(1,S.day/7+1)):Math.round(S.clubs[i].s*S.clubs[i].s*2600*[1,.3,.1][C.d]*(.5+cstr(C.c)))})).sort((a,b)=>b.v-a.v);
+  const aud=M.aud,top=[...lg].sort((a,b)=>S.clubs[b].s-S.clubs[a].s).slice(0,5);
+  let h=`<div class="head"><h2>Économie du club</h2><span class="tag">Mise à jour « Coffre-fort »</span></div><div class="grid">`;
+  h+=`<div class="card"><h3>Droits TV et médias</h3>${mjRow('Droits TV estimés sur la saison',eur(tvS))}${mjRow('Droits et primes déjà encaissés',eur(tvP))}${mjRow('Part des droits TV dans les recettes',rv?mjPct(tvP/rv):'—')}${mjRow('Notoriété mondiale',`${Math.round(S.pop*(1-C.d*.3))}/100`)}
+   ${mjTog('m2tog:radio',M.radio,'Contrat avec les radios locales')}${mjTog('m2tog:media',M.media,'Partenariat avec un média')}${mjTog('m2tog:emis',M.emis,'Émission hebdomadaire du club sur la chaîne locale')}
+   <div class="btns">${mjBtn('m2adv','Demander une avance sur droits TV',M.adv.includes(S.year))}</div>
+   <h3 style="margin-top:10px">Audiences de vos derniers matchs</h3>${aud.slice(0,6).map(a=>mjRow(`${esc(a.d)} · ${esc(a.o)}`,`${num(a.a)} téléspectateurs`)).join('')||'<span class="mut">Après votre premier match officiel.</span>'}
+   <h3 style="margin-top:10px">Clubs les plus suivis de la ligue</h3>${top.map((i,k)=>mjRow(`${k+1}. ${esc(cname(i))}`,`${Math.round(S.clubs[i].s*1.2)} %`)).join('')}</div>`;
+  h+=`<div class="card"><h3>Partenaires supplémentaires</h3><p class="mut">En plus du sponsor maillot et de l’équipementier. Valeur par saison, selon la taille du club.</p>${M2PART.map(([k,l,,d])=>{const P=M.partners[k];return `<div class="row"><span>${l}${d?`<br><span class="mut">${d}</span>`:''}</span>${mjBtn('m2part:'+k,P?`${eur(P.amt)} ✓ (résilier)`:`Signer · ${eur(m2PVal(k))}`)}</div>`}).join('')}
+   ${mjRow('Agence de marketing',mjBtn('m2hire:agence',M.agence?'Engagée ✓':'Engager (120 k€)',M.agence))}${mjRow('Directeur commercial',mjBtn('m2hire:dircom',M.dircom?'En poste ✓':'Recruter (90 k€)',M.dircom))}${mjTog('m2tog:club',M.club,'Club d’affaires du club')}
+   ${mjRow('Valeur de la marque',`${Math.round(S.pop*.6+(5-C.d)*8+(S.honours||[]).filter(x=>x.id===S.me).length*3)}/100`)}${mjRow('Objectif commercial de la saison',M.obj?eur(M.obj):'—')}
+   <h3 style="margin-top:10px">Revenus commerciaux par saison</h3>${mjBars(M.comHist.map(x=>x.v),'Revenus commerciaux')}</div>`;
+  h+=`<div class="card"><h3>Propriétaire et financement</h3>${mjRow('Propriétaire',`<b>${O[0]}</b>`)}<p class="mut">${O[1]}</p>${meter('Humeur du propriétaire',M.omood,M.omood<35?'c':'')}
+   ${mjRow('Note de crédit',`<b>${m2Grade(cr)}</b> (${cr}/100) · taux proposé ${m2Rate()} %`)}${mjRow('Emprunts en cours (hors stade)',M.loans.length?M.loans.map(L=>`${esc(L.n)} : ${eur(L.bal)}`).join('<br>'):'aucun')}
+   <div class="btns">${mjBtn('m2sh','Prêt de l’actionnaire')}${mjBtn('m2trl','Prêt pour un transfert')}${mjBtn('m2mort','Hypothéquer le stade',M.mort)}${mjBtn('m2aff','Affacturage des transferts')}</div>
+   ${M.ipo?`${mjRow('Cours de l’action',`<b>${M.px[M.px.length-1]} €</b>`)}${spark(M.px.slice(-30))}<div class="btns">${mjBtn('m2div','Verser un dividende',M.div===S.year)}</div>`:`<div class="btns">${mjBtn('m2ipo','Introduire le club en Bourse')}</div>`}
+   ${mjRow('Placements financiers',eur(M.plac))}<div class="btns">${mjBtn('m2plac','Placer 30 % de la trésorerie')}${mjBtn('m2plac:out','Récupérer les placements',!M.plac)}</div>
+   <div class="row"><span>Réserve de trésorerie minimum</span><select onchange="act('mj','m2res:'+this.value)">${[0,5e5,1e6,2e6,5e6].map(v=>`<option value="${v}" ${M.reserve===v?'selected':''}>${v?eur(v):'Aucune'}</option>`).join('')}</select></div>
+   <h3 style="margin-top:10px">Mesures d’urgence</h3><div class="btns">${mjBtn('m2cut:def','Différer des salaires')}${mjBtn('m2cut:baisse','Baisse collective de 10 %')}${mjBtn('m2cut:staff','Réduire le staff')}</div></div>`;
+  const sq=S.squad.filter(p=>!p.loan),book=sq.reduce((a,p)=>a+(p.bk||0)*Math.max(0,(p.ct||1))/Math.max(1,(p.ct||1)+1),0),mkt=sq.reduce((a,p)=>a+pval(p),0),debt=(S.ven.loans||[]).reduce((a,L)=>a+(L.bal||0),0)+M.loans.reduce((a,L)=>a+L.bal,0),stad=S.ven.own==='prop'?buyPrice():0;
+  h+=`<div class="card"><h3>Bilan comptable</h3><table><tbody><tr><th colspan="2">Actif</th></tr>${[['Valeur comptable de l’effectif',book],['Stade',stad],['Placements',M.plac],['Trésorerie',Math.max(0,S.money)]].map(([k,v])=>`<tr><td>${k}</td><td class="n">${eur(v)}</td></tr>`).join('')}<tr><th colspan="2">Passif</th></tr>${[['Emprunts',debt],['Découvert',Math.max(0,-S.money)]].map(([k,v])=>`<tr><td>${k}</td><td class="n">${eur(v)}</td></tr>`).join('')}</tbody></table>
+   ${mjRow('Valeur marchande de l’effectif',eur(mkt))}${mjRow('Valeur du club',eur(clubVal()))}${mjRow('Indice des prix (inflation)',`${Math.round((M.infl-1)*1000)/10} % depuis votre arrivée`)}
+   <h3 style="margin-top:10px">Valeur du club (M€)</h3>${spark(M.val.slice(-20))}
+   <h3 style="margin-top:10px">Rapports annuels</h3>${M.reports.length?`<table><thead><tr><th>Saison</th><th class="n">Recettes</th><th class="n">Dépenses</th><th class="n">Résultat</th><th>Note</th></tr></thead><tbody>${M.reports.map(r=>`<tr><td>${r.y}</td><td class="n">${eur(r.rv)}</td><td class="n">${eur(r.dep)}</td><td class="n">${eur(r.res)}</td><td>${r.cr}</td></tr>`).join('')}</tbody></table>`:'<span class="mut">Publié à la fin de chaque saison.</span>'}</div>`;
+  h+=`<div class="card"><h3>Règles d’argent de votre ligue</h3>${mjRow('Plafond salarial',R0.cap?`${mjPct(R0.cap)} des recettes (${eur(cap)})`:'aucun')}${mjRow('Votre masse salariale',`${eur(w)}${cap&&w>cap?' <span class="tag r">au-dessus</span>':''}`)}${mjRow('Taxe de luxe',R0.cap?`${mjPct(R0.lux)} du dépassement`:'—')}${mjRow('Ratio UEFA (salaires + transferts)',`${mjPct(R0.ratio)} des recettes maximum`)}${mjRow('Commission maximale des agents',mjPct(R0.agent))}
+   <h3 style="margin-top:10px">Simulateur</h3>${(()=>{const p=[...sq].sort((a,b)=>pval(b)-pval(a))[0];if(!p)return '';const v=pval(p);return `<p>Si vous vendez <b>${esc(p.n)}</b> à sa valeur (${eur(v)}) : trésorerie ${eur(S.money+v)}, masse salariale ${eur(w-(p.w||0)*52)}${cap?` (${w-(p.w||0)*52>cap?'toujours au-dessus':'sous'} du plafond)`:''}.</p>`})()}
+   <h3 style="margin-top:10px">Classement financier de la ligue</h3>${rich.slice(0,8).map((x,k)=>mjRow(`${k+1}. ${esc(cname(x.i))}${x.i===S.me?' (vous)':''}`,eur(x.v))).join('')}${mjRow('Écart de richesse (1er / dernier)',`× ${Math.round(rich[0].v/Math.max(1,rich[rich.length-1].v)*10)/10}`)}
+   <div class="btns">${mjBtn('m2lawyer',M.lawyer?'Avocats ✓':'Cabinet d’avocats (80 k€)',M.lawyer)}${mjBtn('m2lob','Lobbying auprès de la ligue (150 k€)',M.lobby===S.year)}${mjBtn('m2all',M.alliance?'Quitter l’alliance':'Former une alliance de clubs')}${mjBtn('m2tog:transp',M.transp?'Comptes publiés ✓':'Publier les comptes')}</div>
+   ${M.awards.length?mjRow('Trophées du meilleur gestionnaire',M.awards.join(', ')):''}${M.triche.length?mjRow('Clubs sanctionnés',esc(M.triche.slice(-3).join(', '))):''}</div>`;
+  return h+'</div>'}
+mjPage('club','economie','Économie et droits TV',m2View);
+// ========== MAJ 3 « Le Bureau » : carrière de président ==========
+const M3D={prof:'',traits:[],sk:{neg:0,ges:0,com:0},xp:0,pts:0,fortune:0,sal:0,en:100,deleg:{},dirs:null,board:null,warn:0,mission:null,bonusY:-1,dec:[],coachRel:60,ident:'',values:[],age:45,retired:0,hon:0,rel:{},fed:0,comm:0,eca:0,pol:0,pp:50,style:'',jfr:null,jfh:null,attache:0,ment:[],tone:{p:0,n:0,z:0},nick:'',quotes:[],promises:[],arch:{},coaches:[],moments:[],rooms:{},expo:-1,couple:0,objs:[],gold:[],weeks:0,poll:[],share:0};
+const MJ3=()=>{const m=S.mj3||(S.mj3={});for(const k in M3D)if(m[k]==null)m[k]=JSON.parse(JSON.stringify(M3D[k]));
+  if(!m.dirs)m.dirs=['fin','spo','com'].map(k=>({k,n:pick(FN)+' '+pick(LN),lv:RI(45,70),car:pick(['prudent','ambitieux','radin','audacieux','loyal']),sat:60}));
+  if(!m.board)m.board=[0,1,2,3,4].map(i=>({n:pick(FN)+' '+pick(LN),w:[3,2,2,1,1][i],st:R(-.4,.6),r:pick(['finances','résultats','jeunes','image','stade'])}));return m};
+const M3PROF={joueur:['Ancien joueur','Les joueurs et l’entraîneur vous respectent : relation avec le coach facilitée.'],affaires:['Homme ou femme d’affaires','Négociateur : vos partenaires paient un peu plus.'],supp:['Supporter devenu président','Les fans vous adorent au départ.'],heritier:['Héritier','Une fortune personnelle confortable dès le départ.']};
+const M3TR={batis:['Bâtisseur','Les projets d’infrastructure rassurent le conseil.'],flam:['Flambeur','Les supporters aiment vos coups d’éclat, le conseil moins.'],prud:['Prudent','Le conseil vous fait confiance, les fans vous trouvent tiède.'],popu:['Populiste','Votre popularité monte vite… et descend vite.'],disc:['Discret','Moins de polémiques dans la presse.']};
+const M3SK={neg:'Négociation',ges:'Gestion',com:'Communication'};
+const M3ID={off:'Jeu offensif',jeunes:'Faire jouer les jeunes du club',def:'Rigueur défensive',form:'Club formateur qui vend bien'};
+const M3VAL={fid:'Fidélité aux joueurs',trans:'Transparence',loc:'Ancrage local',ambi:'Ambition'};
+const m3Pres=id=>{const h=hsh(S.clubs[id].n+'pres');return FN[h%FN.length]+' '+LN[(h>>5)%LN.length]};
+const m3Car=id=>['sanguin','calculateur','bonhomme','arrogant','discret','visionnaire'][hsh(S.clubs[id].n)%6];
+const m3Rel=id=>{const M=MJ3();if(M.rel[id]==null)M.rel[id]=S.ven&&S.ven.rival===id?-30:Math.round(R(-10,20));return M.rel[id]};
+const m3Add=(id,d)=>{const M=MJ3();M.rel[id]=cl(m3Rel(id)+d,-100,100)};
+const m3En=c=>{const M=MJ3();if(M.en<c){toast('Vous êtes trop fatigué cette semaine : réessayez la semaine prochaine.');return false}M.en-=c;return true};
+const m3Xp=v=>{const M=MJ3();M.xp+=v;while(M.xp>=100){M.xp-=100;M.pts++;news('Vous gagnez un point de compétence de président (page Président).')}};
+const m3Vote=(lab)=>{const M=MJ3(),B=BRD();let s=0,t=0;M.board.forEach(b=>{const yes=b.st+(B.conf-50)/80+(M.sk.ges*.05)+R(-.25,.25)>0;t+=b.w;if(yes)s+=b.w});const ok=s>t/2;M.dec.unshift({d:fdate(S.cal[S.day].date,{day:'numeric',month:'short'}),t:`Vote du conseil : ${lab}`,c:ok?`adopté (${s} voix sur ${t})`:`rejeté (${s} voix sur ${t})`});news(`Vote du conseil sur « ${lab} » : ${ok?'adopté':'rejeté'} (${s} voix sur ${t}).`);return ok};
+// le conseil vote les grands projets (18)
+{const _p=projStart;projStart=function(i){if(S.ven.proj)return _p.apply(this,arguments);if(!m3Vote('nouveau stade'))return;return _p.apply(this,arguments)}}
+{const _i=MJA.m2ipo;MJA.m2ipo=x=>{if(MJ2().ipo)return;if(!m3Vote('introduction en Bourse'))return;_i(x)}}
+{const _h=MJA.m2mort;MJA.m2mort=x=>{if(S.ven.own!=='prop'||MJ2().mort)return _h(x);if(!m3Vote('hypothèque du stade'))return;_h(x)}}
+// compétence de négociation : remise sur le prix demandé (une fois par joueur)
+{const _t=tnegOpen;tnegOpen=function(p,amt){const M=S.mj3;if(M&&M.sk.neg&&p&&!p.m3n&&p.ask){p.m3n=1;p.ask=rnd(p.ask*(1-.025*M.sk.neg))}return _t.apply(this,arguments)}}
+// journal des décisions (31)
+{const _e=evtApply;evtApply=function(i){const M=S.modal,o=M&&M.type==='evt'&&M.o[+i];_e.apply(this,arguments);try{if(o&&S.mj3){const J=MJ3();J.dec.unshift({d:fdate(S.cal[S.day].date,{day:'numeric',month:'short'}),t:M.t,c:o[0]});J.dec=J.dec.slice(0,40);m3Xp(4)}}catch(e){}}}
+// actions de la page
+MJA.m3prof=k=>{const M=MJ3();if(M.prof||!M3PROF[k])return;M.prof=k;if(k==='heritier')M.fortune+=5e6;if(k==='supp')S.pop=cl(S.pop+5,5,100);if(k==='joueur')M.coachRel=75;news(`Profil choisi : ${M3PROF[k][0].toLowerCase()}.`)};
+MJA.m3trait=k=>{const M=MJ3();const i=M.traits.indexOf(k);if(i>=0){M.traits.splice(i,1);return}if(M.traits.length>=2){toast('Deux traits au maximum.');return}M.traits.push(k)};
+MJA.m3sk=k=>{const M=MJ3();if(!M.pts||M.sk[k]>=5)return;M.pts--;M.sk[k]++;toast(`${M3SK[k]} niveau ${M.sk[k]}.`)};
+MJA.m3inj=x=>{const M=MJ3(),v=Math.min(M.fortune,+x||0);if(v<=0){toast('Fortune personnelle insuffisante.');return}M.fortune-=v;cashIn('Apport du président',v);S.pop=cl(S.pop+v/2e6,5,100);if(S.brd)S.brd.conf=cl(S.brd.conf+v/1e6,0,100);news(`Vous injectez ${eur(v)} de votre fortune personnelle dans le club.`)};
+MJA.m3sal=x=>{MJ3().sal=+x||0};
+MJA.m3deleg=k=>{const M=MJ3();M.deleg[k]=M.deleg[k]?0:1;if(k==='bil'&&S.mj1)S.mj1.auto=M.deleg[k]};
+MJA.m3ident=k=>{const M=MJ3();if(M.ident===k)return;M.ident=k;news(`Le club adopte un projet : ${M3ID[k].toLowerCase()}.`)};
+MJA.m3val=k=>{const M=MJ3();const i=M.values.indexOf(k);if(i>=0)M.values.splice(i,1);else if(M.values.length<2)M.values.push(k);else toast('Deux valeurs au maximum.')};
+MJA.m3ag=k=>{const M=MJ3();const C={joueur:15,sponsor:20,partenaire:25,voyage:30,jeunes:10,entr:10,conseil:20,repos:0}[k];if(C==null||!m3En(C))return;m3Xp(3);
+  if(k==='joueur'){const p=[...S.squad].filter(p=>!p.loan).sort((a,b)=>(a.hap||65)-(b.hap||65))[0];if(p){p.hap=cl((p.hap||65)+12,0,100);news(`Rendez-vous dans votre bureau avec ${p.n} : il se sent écouté.`)}}
+  if(k==='sponsor'){const v=Math.round(sponRef()*.01*(1+M.sk.com*.2)/1000)*1000;cashIn('Sponsors',v);news(`Dîner avec un sponsor : il ajoute une prime de ${eur(v)}.`)}
+  if(k==='partenaire'){if(S.net&&S.net.club!=null)news(`Visite chez ${cname(S.net.club)} : la relation se renforce.`);else news('Visite d’un club étranger : de futurs prêts seront plus simples.');S.pop=cl(S.pop+.2,5,100)}
+  if(k==='voyage'){const L=S.market.filter(p=>p.fol&&(p.kn||0)<3);const p=L[0]||S.market[0];if(p){p.kn=Math.min(3,(p.kn||0)+2);news(`Vous allez voir jouer ${p.n} en personne : son club est impressionné et votre rapport est complet.`)}}
+  if(k==='jeunes'){(S.acad.y||[]).forEach(p=>grow(p,.05));news('Vous assistez au match des jeunes : ils se donnent à fond devant le président.')}
+  if(k==='entr'){S.team.mor=cl(S.team.mor+3,0,100);M.coachRel=cl(M.coachRel-(M.prof==='joueur'?0:3),0,100);news('Vous passez à l’entraînement : les joueurs apprécient, l’entraîneur un peu moins.')}
+  if(k==='conseil'){const b=pick(M.board);b.st=cl(b.st+.3,-1,1);news(`Déjeuner avec ${b.n}, membre du conseil : il est plus favorable à vos projets.`)}};
+MJA.m3coach=()=>{if(!m3En(10))return;const M=MJ3();M.coachRel=cl(M.coachRel+8,0,100);news('Long échange avec votre entraîneur : vous êtes sur la même longueur d’onde.')};
+MJA.m3dir=k=>{const M=MJ3(),d=M.dirs.find(x=>x.k===k);if(!d)return;const c=Math.round(d.lv*3000);if(!pay(c,'Salaires du staff'))return;d.n=pick(FN)+' '+pick(LN);d.lv=cl(d.lv+RI(3,15),30,95);d.car=pick(['prudent','ambitieux','radin','audacieux','loyal']);d.sat=65;news(`Nouveau directeur ${k==='fin'?'financier':k==='spo'?'sportif':'commercial'} : ${d.n} (niveau ${d.lv}).`)};
+MJA.m3swap=()=>{const M=MJ3(),B=BRD();if(B.sh.me<30){toast('Il faut au moins 30 % des parts pour remplacer un membre.');return}if(!m3En(25))return;const w=[...M.board].sort((a,b)=>a.st-b.st)[0];w.n=pick(FN)+' '+pick(LN);w.st=.6;news(`Vous faites entrer un allié au conseil : ${w.n}.`)};
+MJA.m3motion=()=>{const M=MJ3();if(M.motion===S.year){toast('Une motion par saison.');return}M.motion=S.year;if(m3Vote('motion de confiance envers le président')){if(S.brd)S.brd.conf=cl(S.brd.conf+12,0,100)}else{if(S.brd)S.brd.conf=cl(S.brd.conf-12,0,100)}};
+MJA.m3call=id=>{if(!m3En(8))return;id=+id;m3Add(id,8);news(`Coup de fil cordial avec ${m3Pres(id)}, président de ${cname(id)}.`)};
+MJA.m3pique=id=>{if(!m3En(5))return;id=+id;m3Add(id,-15);S.pop=cl(S.pop+.5,5,100);MJ3().pp=cl(MJ3().pp+1,0,100);news(`Vous lancez une pique à ${m3Pres(id)} (${cname(id)}) dans la presse. Les fans adorent.`)};
+MJA.m3treaty=id=>{id=+id;if(m3Rel(id)<40){toast('La relation n’est pas assez bonne (40 minimum).');return}if(!m3En(15))return;const M=MJ3();M.treaty=id;news(`Traité de partenariat signé avec ${cname(id)} : prêts, amicaux et échanges facilités.`)};
+MJA.m3pol=k=>{const M=MJ3();if(k==='fed'){if(M.fed){M.fed=0;return}if(CAR().rep<45){toast('Réputation de président insuffisante (45).');return}M.fed=1;news('Vous entrez au comité exécutif de la fédération.')}if(k==='comm'){M.comm=M.comm?0:1;if(M.comm)news('Vous siégez à la commission calendrier de la ligue.')}if(k==='eca'){if(ME().d>0){toast('Réservé aux clubs de première division.');return}M.eca=M.eca?0:1;if(M.eca)news('Votre club rejoint l’association des clubs européens.')}if(k==='pol'){M.pol=M.pol?0:1;news(M.pol?'Vous vous lancez en politique locale : la ville vous soutient, le club vous voit moins.':'Vous quittez la politique.')}};
+MJA.m3post=k=>{const M=MJ3();if(!m3En(5))return;const r=Math.random();
+  if(k==='calme'){M.pp=cl(M.pp+1,0,100);M.tone.p++;news('Message posé du président sur les réseaux : bien reçu.')}
+  if(k==='choc'){if(r<.35){M.pp=cl(M.pp-4,0,100);M.tone.n++;news('Votre message provocateur déclenche une polémique : vous devez le supprimer.')}else{M.pp=cl(M.pp+3,0,100);S.pop=cl(S.pop+.8,5,100);M.tone.p++;news('Votre message fait le buzz, les supporters adorent.')}}
+  if(k==='live'){if(!m3En(10))return;M.pp=cl(M.pp+2,0,100);S.pop=cl(S.pop+.5,5,100);news('Live avec les supporters : vous répondez à 40 questions pendant une heure.')}
+  if(k==='itw'){M.ment.push(1);if(r<.25){M.tone.n++;M.pp=cl(M.pp-2,0,100);news('Interview tendue : une de vos phrases est sortie de son contexte.')}else{M.tone.p++;M.pp=cl(M.pp+2,0,100);const q=pick(['« On ne construit pas un club en un mercato. »','« Le stade, c’est la maison de tous. »','« Je ne vends pas l’âme du club. »','« Les titres se gagnent à l’entraînement. »']);M.quotes.unshift(q);M.quotes=M.quotes.slice(0,6);news(`Interview du président : ${q}`)}}
+  if(k==='excuse'){M.pp=cl(M.pp+3,0,100);S.pop=cl(S.pop+1,5,100);if(S.brd)S.brd.conf=cl(S.brd.conf-1,0,100);news('Le président présente ses excuses aux supporters.')}
+  if(k==='cause'){M.pp=cl(M.pp+2,0,100);S.pop=cl(S.pop+.6,5,100);news(pick(['Le club lance une campagne contre le racisme dans les stades.','Journée de l’environnement : les joueurs ramassent les déchets autour du stade.','Les joueurs visitent les écoles de la ville.']))}};
+MJA.m3attache=()=>{const M=MJ3();if(M.attache)return;if(!pay(60000,'Salaires du staff'))return;M.attache=1;news('Un attaché de presse rejoint le club : les polémiques seront mieux gérées.')};
+MJA.m3room=k=>{const M=MJ3(),c={maillots:250e3,trophees:400e3,legendes:350e3,interactive:600e3}[k];if(!c||M.rooms[k])return;if(!pay(c,'Travaux et équipements'))return;M.rooms[k]=1;if(S.hx)S.hx.mus.lv=Math.max(S.hx.mus.lv||0,1);news(`Nouvelle salle au musée du club : ${({maillots:'les maillots de l’histoire',trophees:'la salle des trophées',legendes:'la galerie des légendes',interactive:'l’espace interactif'})[k]}.`)};
+MJA.m3expo=()=>{const M=MJ3();if(M.expo===S.year){toast('Une exposition par saison.');return}if(!pay(40000,'Divers'))return;M.expo=S.year;cashIn('Musée',Math.round(30000+S.pop*800));news('Exposition temporaire au musée : les visiteurs se pressent.')};
+MJA.m3couple=()=>{const M=MJ3();M.couple=M.couple?0:1};
+MJA.m3retire=k=>{const M=MJ3();if(k==='go'){M.retired=1;M.hon=1;const best=M.dirs.find(d=>d.k==='spo');news(`Vous passez la main après ${M.weeks?Math.round(M.weeks/52):0} saisons. ${best?best.n:'Votre successeur'} vous succède ; vous devenez président d’honneur. La partie continue si vous le souhaitez.`);m3Hist(true)}};
+MJA.m3share=()=>{const t=m3Wiki();try{navigator.clipboard.writeText(t);toast('Votre histoire est copiée : collez-la où vous voulez.')}catch(e){toast('Copie impossible sur cet appareil.')}};
+// panthéon (197, 198) : garde une trace de toutes vos parties sur l'appareil
+function m3Hist(fin){try{const k='pdc-pantheon',L=JSON.parse(localStorage.getItem(k)||'[]'),id=S.mj3.gid||(S.mj3.gid=Date.now()),e={id,club:cname(S.me),y0:CAR().clubs[0].from,y:S.year,hon:(S.honours||[]).filter(x=>x.id===S.me).length,rep:CAR().rep,fin:fin?1:0};const i=L.findIndex(x=>x.id===id);if(i>=0)L[i]=e;else L.push(e);localStorage.setItem(k,JSON.stringify(L.slice(-30)))}catch(e){}}
+function m3Wiki(){const M=MJ3(),H=HX(),hon=(S.honours||[]).filter(x=>x.id===S.me),K=CAR();return `${cname(S.me)} est un club de football (${lgName(ME().c,ME().d)}). Depuis ${K.clubs[0].from}, il est présidé par ${K.pn||'le président'}${M.nick?', surnommé « '+M.nick+' »':''}. Palmarès sous sa présidence : ${hon.length?hon.map(x=>HONN(x.k)+' '+x.y).join(', '):'aucun titre pour l’instant'}. ${H.seasons.length} saison(s) jouée(s)${H.seasons[0]?`, dernière : ${ord(H.seasons[0].pos)} en ${H.seasons[0].lg}`:''}.${M.quotes[0]?' Citation : '+M.quotes[0]:''}`}
+// hebdo : énergie, salaire, conseil, lune de miel, popularité, presse, coach, âge
+MJH.week.push(()=>{const M=MJ3(),B=BRD();M.weeks++;M.en=Math.min(100,M.en+35-(M.pol?10:0)-(M.fed?5:0));
+  if(M.sal){const v=M.sal;cashOut('Salaire du président',v);M.fortune+=v;if(v>=15000&&Math.random()<.05){S.pop=cl(S.pop-1,5,100);news('Les supporters critiquent le salaire du président.')}}
+  if(M.weeks<26)B.conf=cl(B.conf+.25,0,100);B.conf=cl(B.conf+M.sk.ges*.05+(M.traits.includes('prud')?.05:0)-(M.traits.includes('flam')?.05:0),0,100);
+  M.board.forEach(b=>{b.st=cl(b.st+(B.conf-55)/2000+(b.r==='finances'?(S.money>0?.003:-.006):b.r==='résultats'?((ME().t.f||'').slice(-1)==='V'?.004:-.003):0),-1,1)});
+  if(B.conf<30&&!M.warn){M.warn=1;news('Avertissement officiel du conseil d’administration : sans redressement, vous serez renvoyé.')}if(B.conf>45)M.warn=0;
+  const f=(ME().t.f||'').slice(-1);M.pp=cl(M.pp+(f==='V'?.6:f==='D'?-.6:0)*(M.traits.includes('popu')?1.6:1)+M.sk.com*.05+(50-M.pp)*.01,0,100);
+  M.ment.push(f?1:0);M.ment=M.ment.slice(-26);if(f==='V')M.tone.p++;else if(f==='D')M.tone.n++;else M.tone.z++;
+  M.coachRel=cl(M.coachRel+(f==='V'?.5:f==='D'?-.5:0)+(60-M.coachRel)*.02,0,100);
+  if(M.couple)cashIn('Billets couplés stade et musée',Math.round(300+S.pop*15));
+  if(M.rooms&&Object.keys(M.rooms).length)cashIn('Musée',Math.round(Object.keys(M.rooms).length*(400+S.pop*12)));
+  M.dirs.forEach(d=>{d.sat=cl(d.sat+R(-1,1)+(d.car==='ambitieux'&&f==='D'?-1:0),0,100)});
+  if(M.ident==='jeunes'){const y=S.squad.filter(p=>p.youth&&!p.loan).length;S.pop=cl(S.pop+(y>=3?.05:-.03),5,100)}
+  if(M.ident==='off'&&S.lastGoals&&S.lastGoals.filter(g=>g.us).length>=3)S.pop=cl(S.pop+.1,5,100);
+  if(!M.nick&&M.weeks>40){const H=S.honours.filter(x=>x.id===S.me).length;M.nick=H>=2?'le Magnifique':S.mj1&&Object.keys(S.mj1.proj||{}).length?'le Bâtisseur':MJ2().reports.some(r=>r.res>0)?'le Comptable':'l’Infatigable'}
+  const coachN=S.staff&&S.staff.coach&&S.staff.coach.n;if(coachN&&(!M.coaches.length||M.coaches[0].n!==coachN))M.coaches.unshift({n:coachN,y:seasonLbl()});
+  if(M.weeks%13===0){M.board.forEach(b=>{});news(`Bulletin du conseil : finances ${S.money>0?'saines':'dans le rouge'}, sportif ${myRank()<=BRD().obj.pos?'dans les clous':'en retard'}, image ${M.pp>=50?'bonne':'à soigner'}.`)}
+  m3Xp(2)});
+// matchs : archives et moments forts
+MJH.match.push((f,m)=>{const M=MJ3(),A=M.arch;(S.lastGoals||[]).filter(g=>g.us).forEach(g=>{const a=A[g.n]||(A[g.n]={g:0,a:0,f:seasonLbl()});a.g++});
+  if((m.gf-m.ga>=3)||(m.gf>m.ga&&S.clubs[f.opp].s>=ME().s+8)||(isEU(f)&&m.gf>m.ga))M.moments.unshift({y:seasonLbl(),t:`${m.gf}–${m.ga} contre ${cname(f.opp)}${isEU(f)?' (Europe)':''}`});M.moments=M.moments.slice(0,15)});
+// saison : âge, lettre de mission, prime, apparitions, objets, livre d'or, panthéon
+MJH.end.push(()=>{const M=MJ3(),s=S.sum;S.squad.forEach(p=>{const a=M.arch[p.n]||(M.arch[p.n]={g:0,a:0,f:seasonLbl()});a.a+=(p.ss&&p.ss.mj)||0;a.l=seasonLbl()});
+  if(M.mission&&M.mission.y===S.year){const ok=[s.pos<=BRD().obj.pos,S.money>0,S.squad.filter(p=>p.youth&&p.ss&&p.ss.mj>0).length>=2];const n=ok.filter(Boolean).length;M.mission.res=ok;if(n===3){const b=Math.round(sponRef()*.02/1000)*1000;M.fortune+=b;news(`Lettre de mission remplie à 100 % : prime de président de ${eur(b)}.`)}else news(`Lettre de mission : ${n} objectif(s) sur 3 atteints.`);m3Xp(n*15)}
+  const hon=(S.honours||[]).filter(x=>x.id===S.me&&x.y===S.year);hon.forEach(x=>{M.objs.push(`Ballon du match du titre (${HONN(x.k)} ${x.y})`);M.moments.unshift({y:seasonLbl(),t:'Titre : '+HONN(x.k)})});
+  if(hon.length)M.gold.unshift({y:seasonLbl(),t:`« Une saison inoubliable. Merci président ! » — le capitaine`});else if(s.move==='down')M.gold.unshift({y:seasonLbl(),t:'« On reviendra plus forts. » — un abonné depuis 40 ans'});
+  M.age++;if(M.age>=72&&!M.retired)news('À votre âge, la question de votre succession se pose : vous pouvez passer la main depuis la page Président.');
+  m3Hist(false)});
+MJH.nw.push(()=>{const M=MJ3();M.mission={y:S.year,t:[BRD().obj.lab,'Terminer la saison avec une trésorerie positive','Faire jouer au moins deux jeunes du centre de formation']};news('Lettre de mission du conseil : trois objectifs pour la saison (page Président).')});
+// événements de la MAJ 3
+mjEv('dil1',1,()=>S.squad.some(p=>isLeg(p))&&S.money<0,()=>{const p=pick(S.squad.filter(p=>isLeg(p)));return {t:'Décision difficile',txt:`Les comptes sont dans le rouge. Le directeur financier propose de vendre ${p.n}, une légende du club, pour se renflouer.`,pid:p.id,o:[['Vendre la légende',{fx:'m3sellLeg',pop:-4}],['Refuser et chercher ailleurs',{pop:1}]]}});
+FX.m3sellLeg=M=>{const p=byId(S.squad,M.pid);if(p){S.tl[p.id]=rnd(pval(p));news(`${p.n} est placé sur la liste des transferts.`)}};
+mjEv('renf',2,()=>S.mj3&&S.mj3.coachRel<45&&winOpen(),()=>({t:'L’entraîneur exige des renforts',txt:'Votre entraîneur menace de partir s’il n’obtient pas au moins une recrue de qualité avant la fin du mercato.',o:[['Promettre une recrue',{fx:'m3prom'}],['Refuser',{fx:'m3coachDown'}]]}));
+FX.m3prom=()=>{const M=MJ3();M.coachRel=cl(M.coachRel+8,0,100);M.promises.push({t:'Recruter un renfort pour l’entraîneur',y:S.year})};FX.m3coachDown=()=>{MJ3().coachRel=cl(MJ3().coachRel-12,0,100)};
+mjEv('dirq',1,()=>S.mj3&&S.mj3.dirs.some(d=>d.sat<35),()=>{const d=MJ3().dirs.find(d=>d.sat<35);return {t:'Un directeur menace de démissionner',txt:`${d.n}, votre directeur ${d.k==='fin'?'financier':d.k==='spo'?'sportif':'commercial'}, a l’impression de ne pas être écouté.`,o:[['Lui donner plus de pouvoir',{fx:'m3dirOk'}],['Le laisser partir',{fx:'m3dirGo'}]],dk:d.k}});
+FX.m3dirOk=M=>{const d=MJ3().dirs.find(x=>x.k===M.dk);if(d)d.sat=70};FX.m3dirGo=M=>{const d=MJ3().dirs.find(x=>x.k===M.dk);if(d){news(`${d.n} quitte le club.`);d.n=pick(FN)+' '+pick(LN);d.lv=Math.max(30,d.lv-10);d.sat=55}};
+mjEv('coup',2,()=>BRD().conf<25&&S.mj3&&S.mj3.board.filter(b=>b.st<0).length>=3,()=>({t:'Complot au conseil',txt:'Plusieurs administrateurs se réunissent sans vous pour préparer votre éviction.',o:[['Convoquer une assemblée et vous défendre',{fx:'m3coup'}],['Faire des concessions',{fx:'m3conc'}]]}));
+FX.m3coup=()=>{if(m3Vote('maintien du président')){if(S.brd)S.brd.conf=cl(S.brd.conf+10,0,100)}else{if(S.brd)S.brd.conf=cl(S.brd.conf-8,0,100)}};FX.m3conc=()=>{MJ3().board.forEach(b=>b.st=cl(b.st+.2,-1,1));if(S.brd)S.brd.conf=cl(S.brd.conf+4,0,100)};
+mjEv('pique',2,()=>S.ven.rival!=null,()=>{const r=S.ven.rival;return {t:'Le président rival vous provoque',txt:`${m3Pres(r)}, président de ${cname(r)} (${m3Car(r)}), déclare dans la presse que votre club « n’a pas de projet ».`,o:[['Répondre du tac au tac',{pop:1,fx:'m3rivDown'}],['Ignorer',{fx:'m3calm'}]]}});
+FX.m3rivDown=()=>{m3Add(S.ven.rival,-10);MJ3().pp=cl(MJ3().pp+2,0,100)};FX.m3calm=()=>{MJ3().pp=cl(MJ3().pp+.5,0,100)};
+mjEv('debauche',1,()=>S.staff&&S.staff.coach&&MJ3().coachRel<55,()=>{const C=ME(),c=clubPick(ME().s+3,95);return {t:'Un club veut votre entraîneur',txt:`${cname(c)} (président ${m3Pres(c)}) contacte votre entraîneur en secret.`,o:[['Revaloriser son contrat (150 k€)',{cost:150000,fx:'m3keep'}],['Le laisser partir contre une indemnité',{fx:'m3coachGo'}]],cc:c}});
+FX.m3keep=()=>{MJ3().coachRel=cl(MJ3().coachRel+10,0,100)};FX.m3coachGo=M=>{cashIn('Indemnités',300000);m3Add(M.cc,5);news('Votre entraîneur part : 300 k€ d’indemnité. Pensez à recruter un remplaçant (page Staff).')};
+mjEv('ami',1,()=>true,()=>{const C=ME(),L=S.lg[lk(C.c,C.d)].filter(i=>i!==S.me&&m3Rel(i)>=30);if(!L.length)return null;const c=pick(L);return {t:'Un président ami vous aide',txt:`${m3Pres(c)} (${cname(c)}) vous prévient : un club étranger prépare une offre pour un de vos cadres. En échange, il vous demandera un service plus tard.`,o:[['Le remercier',{fx:'m3fav',pop:0}]],cc:c}});
+FX.m3fav=M=>{m3Add(M.cc,5);MJ3().favor=M.cc};
+mjEv('faveur',1,()=>S.mj3&&S.mj3.favor!=null,()=>{const c=MJ3().favor;return {t:'Une faveur à rendre',txt:`${m3Pres(c)} vous demande de lui prêter un jeune gratuitement pour la saison.`,o:[['Rendre service',{fx:'m3favOk',mor:-1}],['Refuser',{fx:'m3favNo'}]],cc:c}});
+FX.m3favOk=M=>{m3Add(M.cc,15);MJ3().favor=null};FX.m3favNo=M=>{m3Add(M.cc,-25);MJ3().favor=null};
+mjEv('ag',1,()=>mjM()===6||mjM()===7,()=>({t:'Assemblée générale de la ligue',txt:'Les présidents votent les règles de la saison. Une proposition limite le nombre de prêts par club.',o:[['Voter pour',{fx:'m3agv'}],['Voter contre',{fx:'m3agv'}],['Proposer votre propre règle',{fx:'m3rule'}]]}));
+FX.m3agv=()=>{m3Xp(6)};FX.m3rule=()=>{const ok=Math.random()<.35+(MJ3().fed?.2:0)+(MJ2().alliance?.15:0);news(ok?'Votre proposition de règle est adoptée par la ligue !':'Votre proposition est rejetée par les autres présidents.');if(ok){CAR().rep=cl(CAR().rep+3,0,100);m3Xp(20)}};
+mjEv('elec',1,()=>mjM()===6&&CAR().rep>=50,()=>({t:'Élection à la présidence de la ligue',txt:'Des présidents vous poussent à vous présenter à la tête de la ligue.',o:[['Se présenter',{fx:'m3elec'}],['Soutenir un autre candidat',{fx:'m3agv'}]]}));
+FX.m3elec=()=>{const ok=Math.random()<CAR().rep/140+(MJ3().fed?.1:0);if(ok){MJ3().ligue=S.year;CAR().rep=cl(CAR().rep+8,0,100);news('Vous êtes élu président de la ligue, en plus de votre club. Attention aux conflits d’intérêts.')}else news('Vous perdez l’élection à la présidence de la ligue.')};
+mjEv('conflit',1,()=>S.mj3&&(S.mj3.ligue||S.mj3.fed),()=>({t:'Conflit d’intérêts',txt:'Un journal vous accuse de favoriser votre club grâce à votre poste dans les instances.',o:[['Démissionner de votre poste',{fx:'m3resign'}],['Démentir',{pop:-1}]]}));
+FX.m3resign=()=>{const M=MJ3();M.fed=0;M.ligue=0;S.pop=cl(S.pop+1,5,100)};
+mjEv('ministre',1,()=>true,()=>({t:'Le ministre des Sports',txt:'Le ministre critique publiquement le prix des places dans les stades et cite votre club en exemple… de ce qu’il ne faut pas faire.',o:[['Répondre poliment',{pop:.5}],['Inviter le ministre au stade',{cost:5000,pop:1}]]}));
+mjEv('dossier',1,()=>S.ven.rival!=null,()=>{const r=S.ven.rival;return {t:'Un dossier compromettant',txt:`Un intermédiaire vous propose des documents gênants sur ${m3Pres(r)}, le président rival.`,o:[['Refuser : ce n’est pas votre style',{pop:.5,fx:'m3honn'}],['Les acheter (100 k€)',{cost:100000,fx:'m3doss'}]]}});
+FX.m3honn=()=>{CAR().rep=cl(CAR().rep+1,0,100)};FX.m3doss=()=>{if(Math.random()<.4){S.pop=cl(S.pop-4,5,100);CAR().rep=cl(CAR().rep-8,0,100);news('L’affaire éclate : on apprend que vous avez acheté un dossier sur un rival. Scandale.')}else{m3Add(S.ven.rival,-20);news('Le président rival se fait discret cette saison.')}};
+mjEv('plainte',1,()=>S.ven.rival!=null&&m3Rel(S.ven.rival)<-40,()=>({t:'Plainte du rival',txt:'Le club rival porte plainte contre vous à propos d’un transfert. La procédure va durer des mois.',o:[['Se défendre (avocats)',{cost:40000,fx:'m3pl'}],['Trouver un arrangement (150 k€)',{cost:150000,fx:'m3plok'}]]}));
+FX.m3pl=()=>{if(!MJ2().lawyer&&Math.random()<.4){cashOut('Amendes',250000);news('Vous perdez le procès contre le club rival : 250 k€.')}else news('La plainte du rival est rejetée.')};FX.m3plok=()=>{m3Add(S.ven.rival,15)};
+mjEv('coupfil',1,()=>winOpen(),()=>{const c=clubPick(ME().s-6,ME().s+6);return {t:'Coup de fil d’un président',txt:`${m3Pres(c)}, président de ${cname(c)}, vous appelle directement : il veut échanger un de ses joueurs contre un des vôtres.`,o:[['Regarder ses joueurs',{fx:'m3look'}],['Décliner poliment',{fx:'m3nice'}]],cc:c}});
+FX.m3look=M=>{m3Add(M.cc,4);try{fiClOpen(M.cc,'pro')}catch(e){}};FX.m3nice=M=>m3Add(M.cc,1);
+mjEv('pacte',1,()=>true,()=>({t:'Un pacte secret sur les salaires',txt:'Des présidents vous proposent de limiter ensemble les salaires des joueurs. Illégal, et risqué si cela fuit.',o:[['Refuser',{fx:'m3honn'}],['Accepter',{fx:'m3pacte'}]]}));
+FX.m3pacte=()=>{if(Math.random()<.3){cashOut('Amendes',400000);S.pop=cl(S.pop-3,5,100);news('Le pacte sur les salaires est révélé : 400 k€ d’amende pour le club.')}else news('Le pacte reste secret… pour l’instant.')};
+mjEv('arbit',2,()=>(ME().t.f||'').slice(-1)==='D',()=>({t:'Critiquer l’arbitrage ?',txt:'Votre équipe a perdu sur une décision très discutable. Les fans attendent votre réaction.',o:[['Critiquer l’arbitre publiquement',{pop:1.2,cost:20000}],['Écrire une lettre ouverte à la ligue',{pop:.6}],['Ne rien dire',{}]]}));
+mjEv('crise3',1,()=>S.mj3&&S.mj3.pp<35,()=>({t:'Crise d’image',txt:'Une polémique sur votre gestion fait les gros titres. Votre attaché de presse propose trois options.',o:[['Se taire',{fx:'m3sil'}],['S’excuser',{fx:'m3exc'}],['Contre-attaquer',{fx:'m3att'}]]}));
+FX.m3sil=()=>{MJ3().pp=cl(MJ3().pp+(MJ3().attache?3:0),0,100)};FX.m3exc=()=>{MJ3().pp=cl(MJ3().pp+5,0,100);if(S.brd)S.brd.conf=cl(S.brd.conf-2,0,100)};FX.m3att=()=>{const M=MJ3();if(Math.random()<.5){M.pp=cl(M.pp+6,0,100);news('Votre contre-attaque convainc.')}else{M.pp=cl(M.pp-6,0,100);news('Votre contre-attaque se retourne contre vous.')}};
+mjEv('fake',1,()=>true,()=>({t:'Fausse rumeur',txt:'Une fausse information circule : vous voudriez vendre le club à un fonds étranger. Les supporters s’inquiètent.',o:[['Démentir immédiatement',{fx:'m3dem'}],['Laisser courir',{pop:-1.5}]]}));
+FX.m3dem=()=>{const M=MJ3();M.pp=cl(M.pp+(M.pp>50?2:-1),0,100);news('Votre démenti est relayé par toute la presse.')};
+mjEv('mag',1,()=>(S.honours||[]).some(x=>x.id===S.me&&x.y===S.year-1),()=>({t:'La une d’un magazine',txt:'Un grand magazine veut vous consacrer sa couverture après votre titre.',o:[['Accepter la séance photo',{pop:1.5,fx:'m3cov'}],['Laisser la lumière aux joueurs',{mor:2}]]}));
+FX.m3cov=()=>{MJ3().pp=cl(MJ3().pp+4,0,100)};
+mjEv('livre',1,()=>S.mj3&&S.mj3.weeks>150,()=>({t:'Un livre sur votre présidence',txt:'Un journaliste prépare un livre sur vos années à la tête du club et demande un entretien.',o:[['Collaborer',{fx:'m3book'}],['Refuser',{fx:'m3book2'}]]}));
+FX.m3book=()=>{MJ3().pp=cl(MJ3().pp+3,0,100);news('Le livre sur votre présidence sort en librairie : plutôt élogieux.')};FX.m3book2=()=>{news('Le livre sur votre présidence sort sans votre participation : il est assez critique.');MJ3().pp=cl(MJ3().pp-2,0,100)};
+mjEv('medaille',1,()=>S.ven.cityRel>=70,()=>({t:'Médaille de la ville',txt:'Le maire veut vous remettre la médaille de la ville pour votre engagement.',o:[['Accepter',{pop:1,fx:'m3cov'}]]}));
+mjEv('vacances',1,()=>mjM()===7,()=>({t:'Vacances du président',txt:'Votre famille insiste pour une semaine de vacances. Le mercato bat son plein.',o:[['Partir une semaine',{fx:'m3vac'}],['Rester au bureau',{fx:'m3work'}]]}));
+FX.m3vac=()=>{MJ3().en=100};FX.m3work=()=>{MJ3().en=Math.max(0,MJ3().en-20)};
+mjEv('sante',1,()=>(ME().t.f||'').slice(-5).split('').filter(x=>x==='D').length>=3,()=>({t:'Le stress du président',txt:'Votre médecin vous conseille de lever le pied : la saison est éprouvante.',o:[['Déléguer davantage',{fx:'m3del'}],['Tenir',{fx:'m3work'}]]}));
+FX.m3del=()=>{const M=MJ3();M.en=100;M.deleg.bil=1};
+mjEv('fresque',1,()=>HX().leg.length>0,()=>{const l=pick(HX().leg),n=l.n||l;return {t:'Une fresque pour une légende',txt:`Des artistes veulent peindre une fresque géante de ${n} sur un mur du quartier du stade.`,o:[['Financer la fresque (30 k€)',{cost:30000,pop:1.5}],['Laisser la ville décider',{}]]}});
+mjEv('rue',1,()=>HX().leg.length>0&&S.ven.cityRel>=55,()=>{const l=pick(HX().leg),n=l.n||l;return {t:'Une rue à son nom',txt:`La ville propose de donner le nom de ${n} à la rue du stade.`,o:[['Organiser l’inauguration',{pop:1.5,cost:10000}]]}});
+mjEv('anniv',1,()=>(S.honours||[]).some(x=>x.id===S.me&&(S.year-x.y)%10===0&&x.y<S.year),()=>{const x=(S.honours||[]).find(x=>x.id===S.me&&(S.year-x.y)%10===0&&x.y<S.year);return {t:'Anniversaire d’un titre',txt:`Il y a ${S.year-x.y} ans, le club remportait le titre (${HONN(x.k)}). Les anciens champions veulent se retrouver.`,o:[['Organiser les retrouvailles et un maillot rétro',{cost:40000,pop:2,cashin:90000}],['Un simple hommage',{pop:.5}]]}});
+mjEv('fils',1,()=>HX().leg.length>0&&S.acad&&S.acad.y.length<24,()=>{const l=pick(HX().leg),n=String(l.n||l),ln=n.split(' ').pop();return {t:'Le fils d’une légende',txt:`Le fils de ${n} a 15 ans et rêve de suivre les traces de son père au centre de formation.`,o:[['L’accueillir au centre',{fx:'m3fils',pop:1}],['Le laisser passer des essais comme les autres',{}]],ln}});
+FX.m3fils=M=>{const p=mkP(pick(['D','M','A']),RI(40,50),15,RI(62,80));p.n=pick(FN)+' '+M.ln;p.youth=true;p.ay=S.year;S.acad.y.push(p);news(`${p.n}, fils d’une légende du club, rejoint le centre de formation.`)};
+mjEv('objet',1,()=>true,()=>({t:'Un objet historique aux enchères',txt:'Le premier trophée de l’histoire du club, disparu depuis 50 ans, réapparaît dans une vente aux enchères.',o:[['Le racheter (120 k€)',{cost:120000,fx:'m3obj',pop:1}],['Laisser passer',{}]]}));
+FX.m3obj=()=>{MJ3().objs.push('Premier trophée de l’histoire du club (racheté aux enchères)');cashIn('Musée',20000)};
+mjEv('accueil',1,()=>CAR().clubs.length>1,()=>({t:'Retour dans un ancien club',txt:`Vous retournez dans le stade de ${CAR().clubs[CAR().clubs.length-2].n}, votre ancien club. Le public ne vous a pas oublié.`,o:[['Saluer la tribune',{fx:'m3acc'}]]}));
+FX.m3acc=()=>{const ok=Math.random()<.6;news(ok?'Ovation pour votre retour dans votre ancien stade.':'Sifflets nourris pour votre retour dans votre ancien stade.')};
+// page « Président »
+function m3View(){const M=MJ3(),B=BRD(),K=CAR(),C=ME(),lg=S.lg[lk(C.c,C.d)].filter(i=>i!==S.me),H=HX(),hon=(S.honours||[]).filter(x=>x.id===S.me);
+  const arch=Object.entries(M.arch).sort((a,b)=>b[1].g-a[1].g),caps=Object.entries(M.arch).sort((a,b)=>b[1].a-a[1].a),pant=(()=>{try{return JSON.parse(localStorage.getItem('pdc-pantheon')||'[]')}catch(e){return []}})();
+  const repA=cl(Math.round(50+(M.sk.neg*4)-(MZ().th.filter(e=>e.dir==='in').length>20?5:0)),0,100),repC=cl(Math.round(M.coachRel),0,100),repP=cl(Math.round(55+(M.values.includes('fid')?10:0)-M.promises.filter(p=>p.y<S.year).length*5),0,100);
+  const yrs=Math.max(1,Math.round(M.weeks/52)),badge=yrs>=20?'20 saisons':yrs>=10?'10 saisons':yrs>=5?'5 saisons':'';
+  let h=`<div class="head"><h2>Président${K.pn?' · '+esc(K.pn):''}${M.nick?` <span class="mut">« ${esc(M.nick)} »</span>`:''}</h2><span class="tag">Mise à jour « Le Bureau »</span></div><div class="grid">`;
+  h+=`<div class="card"><h3>Votre profil</h3>${M.prof?mjRow('Profil',`<b>${M3PROF[M.prof][0]}</b>`)+`<p class="mut">${M3PROF[M.prof][1]}</p>`:`<p>Choisissez votre profil (définitif) :</p>${Object.entries(M3PROF).map(([k,v])=>`<div class="row"><span>${v[0]}<br><span class="mut">${v[1]}</span></span>${mjBtn('m3prof:'+k,'Choisir')}</div>`).join('')}`}
+   <h3 style="margin-top:8px">Traits (2 au maximum)</h3><div class="btns">${Object.entries(M3TR).map(([k,v])=>`<button class="sm ${M.traits.includes(k)?'pri':''}" data-a="mj" data-v="m3trait:${k}" title="${esc(v[1])}">${v[0]}</button>`).join('')}</div>
+   <h3 style="margin-top:8px">Compétences ${M.pts?`<span class="tag g">${M.pts} point(s) à placer</span>`:''}</h3>${Object.entries(M3SK).map(([k,n])=>`<div class="row"><span>${n} ${pips(M.sk[k])}</span>${mjBtn('m3sk:'+k,'+1',!M.pts||M.sk[k]>=5)}</div>`).join('')}${meter('Expérience vers le prochain point',M.xp)}
+   <p class="mut">Négociation : −2,5 % sur les prix demandés par niveau. Gestion : le conseil est plus patient. Communication : votre image progresse plus vite.</p>
+   ${mjRow('Âge',`${M.age} ans${badge?` · <span class="tag g">${badge}</span>`:''}`)}${M.age>=65&&!M.retired?`<div class="btns">${mjBtn('m3retire:go','Passer la main (président d’honneur)')}</div>`:''}${M.hon?'<span class="tag">Président d’honneur</span>':''}</div>`;
+  h+=`<div class="card"><h3>Fortune et agenda</h3>${mjRow('Fortune personnelle',eur(M.fortune))}<div class="btns">${mjBtn('m3inj:500000','Injecter 500 k€',M.fortune<5e5)}${mjBtn('m3inj:2000000','Injecter 2 M€',M.fortune<2e6)}</div>
+   <div class="row"><span>Votre salaire hebdomadaire</span><select onchange="act('mj','m3sal:'+this.value)">${[0,2000,5000,10000,20000].map(v=>`<option value="${v}" ${M.sal===v?'selected':''}>${v?eur(v):'Bénévole'}</option>`).join('')}</select></div>
+   ${meter('Énergie de la semaine',M.en,M.en<30?'c':'')}<div class="btns">${[['joueur','Recevoir un joueur',15],['sponsor','Dîner avec un sponsor',20],['partenaire','Visiter un club partenaire',25],['voyage','Voyage de recrutement',30],['jeunes','Match des jeunes',10],['entr','Passer à l’entraînement',10],['conseil','Déjeuner avec un administrateur',20]].map(([k,l,c])=>mjBtn('m3ag:'+k,`${l} (${c})`,M.en<c)).join('')}</div>
+   <h3 style="margin-top:8px">Délégation</h3>${[['bil','Billetterie (prix automatiques)'],['mer','Mercato courant'],['jeu','Jeunes']].map(([k,l])=>mjTog('m3deleg:'+k,M.deleg[k],l)).join('')}</div>`;
+  h+=`<div class="card"><h3>Comité de direction</h3>${M.dirs.map(d=>`<div class="row"><span><b>${esc(d.n)}</b> · directeur ${d.k==='fin'?'financier':d.k==='spo'?'sportif':'commercial'}<br><span class="mut">niveau ${d.lv} · ${d.car} · satisfaction ${Math.round(d.sat)}</span></span>${mjBtn('m3dir:'+d.k,'Remplacer ('+eur(d.lv*3000)+')')}</div>`).join('')}
+   ${meter('Relation avec l’entraîneur',M.coachRel,M.coachRel<40?'c':'')}<div class="btns">${mjBtn('m3coach','Long échange avec le coach (10)')}</div>
+   <h3 style="margin-top:8px">Projet de jeu</h3><div class="btns">${Object.entries(M3ID).map(([k,v])=>`<button class="sm ${M.ident===k?'pri':''}" data-a="mj" data-v="m3ident:${k}">${v}</button>`).join('')}</div>
+   <h3 style="margin-top:8px">Valeurs du club (2)</h3><div class="btns">${Object.entries(M3VAL).map(([k,v])=>`<button class="sm ${M.values.includes(k)?'pri':''}" data-a="mj" data-v="m3val:${k}">${v}</button>`).join('')}</div></div>`;
+  h+=`<div class="card"><h3>Conseil d’administration</h3>${meter('Confiance',B.conf,B.conf<30?'c':'')}${M.board.map(b=>mjRow(`${esc(b.n)} <span class="mut">(${b.w} voix, priorité : ${b.r})</span>`,b.st>.25?'<span class="tag g">allié</span>':b.st<-.15?'<span class="tag r">opposant</span>':'<span class="tag">indécis</span>')).join('')}
+   <div class="btns">${mjBtn('m3swap','Remplacer l’opposant le plus dur (25)')}${mjBtn('m3motion','Motion de confiance',M.motion===S.year)}</div>
+   ${M.mission?`<h3 style="margin-top:8px">Lettre de mission ${M.mission.y}</h3>${M.mission.t.map((t,i)=>mjRow(esc(t),M.mission.res?(M.mission.res[i]?'<span class="tag g">atteint</span>':'<span class="tag r">manqué</span>'):'<span class="tag">en cours</span>')).join('')}`:''}
+   ${M.promises.length?`<h3 style="margin-top:8px">Promesses</h3>${M.promises.slice(-4).map(p=>mjRow(esc(p.t),p.y)).join('')}`:''}
+   <h3 style="margin-top:8px">Journal des décisions</h3><div class="scroll" style="max-height:180px">${M.dec.slice(0,15).map(d=>`<div class="row"><span class="mut">${esc(d.d)}</span><span>${esc(d.t)} : <b>${esc(d.c)}</b></span></div>`).join('')||'<span class="mut">Vos choix apparaîtront ici.</span>'}</div></div>`;
+  h+=`<div class="card"><h3>Les autres présidents</h3><div class="scroll" style="max-height:300px"><table><thead><tr><th>Club</th><th>Président</th><th class="n">Relation</th><th></th></tr></thead><tbody>${lg.map(i=>{const r=m3Rel(i);return `<tr><td>${crestMini(i)} ${esc(cname(i))}${S.ven.rival===i?' <span class="tag r">rival</span>':''}${M.treaty===i?' <span class="tag g">traité</span>':''}</td><td>${esc(m3Pres(i))} <span class="mut">${m3Car(i)}</span></td><td class="n" style="color:${r>=30?'var(--g,#178a4a)':r<=-30?'#c2410c':'inherit'}">${r}</td><td>${mjBtn('m3call:'+i,'Appeler',M.en<8)} ${mjBtn('m3pique:'+i,'Pique',M.en<5)} ${r>=40&&M.treaty!==i?mjBtn('m3treaty:'+i,'Traité'):''}</td></tr>`}).join('')}</tbody></table></div>
+   ${mjRow('Réputation chez les agents',repA+'/100')}${mjRow('Réputation chez les entraîneurs',repC+'/100')}${mjRow('Réputation chez les joueurs',repP+'/100')}${mjRow('Classement des présidents de la ligue',`${ord(1+lg.filter(i=>S.clubs[i].s+m3Rel(i)/10>K.rep*.4+ME().s*.6).length)} sur ${lg.length+1}`)}
+   <h3 style="margin-top:8px">Politique du football</h3>${mjTog('m3pol:fed',M.fed,'Siège à la fédération','réputation 45')}${mjTog('m3pol:comm',M.comm,'Commission calendrier de la ligue')}${mjTog('m3pol:eca',M.eca,'Association des clubs européens')}${mjTog('m3pol:pol',M.pol,'Mandat politique local')}${M.ligue?'<span class="tag g">Président de la ligue</span>':''}</div>`;
+  const tone=M.tone,tt=tone.p+tone.n+tone.z||1;
+  h+=`<div class="card"><h3>Image et médias</h3>${meter('Popularité du président',M.pp,M.pp<35?'c':'')}${mjRow('Articles sur le club (6 derniers mois)',num(M.ment.reduce((a,b)=>a+b,0)*14))}${mjRow('Ton des articles',`positif ${Math.round(tone.p/tt*100)} % · neutre ${Math.round(tone.z/tt*100)} % · négatif ${Math.round(tone.n/tt*100)} %`)}${M.quotes.length?mjRow('Citation célèbre',esc(M.quotes[0])):''}
+   <div class="btns">${mjBtn('m3post:calme','Message posé (5)')}${mjBtn('m3post:choc','Message provocateur (5)')}${mjBtn('m3post:live','Live avec les fans (15)')}${mjBtn('m3post:itw','Interview (5)')}${mjBtn('m3post:excuse','Excuses publiques (5)')}${mjBtn('m3post:cause','Engagement pour une cause (5)')}${mjBtn('m3attache',M.attache?'Attaché de presse ✓':'Attaché de presse (60 k€)',M.attache)}</div></div>`;
+  h+=`<div class="card"><h3>Histoire du club</h3>${H.seasons.length?`<table><thead><tr><th>Saison</th><th>Classement</th><th>Fait marquant</th></tr></thead><tbody>${H.seasons.slice(0,12).map(s=>`<tr><td>${s.y}</td><td>${ord(s.pos)} · ${esc(s.lg)}</td><td>${s.cup?esc(s.cup):s.mv==='up'?'Montée':s.mv==='down'?'Relégation':s.pos===1?'Champion':''}${s.pos===1||s.cup?' <span class="tag g">saison de légende</span>':''}</td></tr>`).join('')}</tbody></table>`:'<span class="mut">La frise se remplit à la fin de chaque saison.</span>'}
+   <h3 style="margin-top:8px">Classement saison après saison</h3>${mjBars(H.seasons.slice(0,15).reverse().map(s=>Math.max(1,s.z-s.pos+1)),'Classement (plus la barre est haute, mieux c’est)')}
+   ${mjRow('Époque actuelle',H.seasons.slice(0,3).every(s=>s.pos<=3)?'L’âge d’or':H.seasons.slice(0,3).some(s=>s.mv==='down')?'Les années noires':'La reconstruction')}
+   <h3 style="margin-top:8px">Moments forts</h3>${M.moments.slice(0,6).map(m=>mjRow(esc(m.y),esc(m.t))).join('')||'<span class="mut">À venir.</span>'}</div>`;
+  h+=`<div class="card"><h3>Archives et records</h3>${mjRow('Meilleurs buteurs (votre présidence)',arch.slice(0,5).map(([n,a])=>`${esc(n)} ${a.g}`).join(' · ')||'—')}${mjRow('Joueurs les plus capés',caps.slice(0,5).filter(x=>x[1].a).map(([n,a])=>`${esc(n)} ${a.a}`).join(' · ')||'—')}
+   ${mjRow('Onze de votre présidence',arch.slice(0,11).map(([n])=>esc(n.split(' ').pop())).join(', ')||'—')}${mjRow('Entraîneurs successifs',M.coaches.slice(0,6).map(c=>esc(c.n)+' ('+c.y+')').join(' · ')||'—')}
+   ${mjRow('Présidents de l’histoire',`${['Fondateur (1919)','Les années Martin','La présidence Leroy'].join(' · ')} · <b>vous</b> (${hon.length} titre(s))`)}
+   ${mjRow('Note de votre héritage',`${cl(Math.round(K.rep*.5+hon.length*8+(S.mj1&&Object.keys(S.mj1.proj).length*3||0)+(S.ytF?5:0)),0,100)}/100`)}
+   <h3 style="margin-top:8px">Musée</h3>${[['maillots','Salle des maillots historiques',250e3],['trophees','Salle des trophées',400e3],['legendes','Galerie des légendes',350e3],['interactive','Espace interactif',600e3]].map(([k,l,c])=>mjRow(l,mjBtn('m3room:'+k,M.rooms[k]?'Ouverte ✓':eur(c),M.rooms[k]))).join('')}
+   <div class="btns">${mjBtn('m3expo','Exposition temporaire (40 k€)',M.expo===S.year)}${mjBtn('m3couple',M.couple?'Billet couplé stade + musée ✓':'Billet couplé stade + musée')}</div>
+   ${M.objs.length?mjRow('Objets souvenirs',esc(M.objs.slice(-4).join(' · '))):''}${M.gold.length?`<h3 style="margin-top:8px">Livre d’or</h3>${M.gold.slice(0,4).map(g=>`<p class="mut">${esc(g.y)} : ${esc(g.t)}</p>`).join('')}`:''}
+   <h3 style="margin-top:8px">Page encyclopédique du club</h3><p>${esc(m3Wiki())}</p><div class="btns">${mjBtn('m3share','Copier pour partager votre histoire')}</div>
+   ${pant.length?`<h3 style="margin-top:8px">Panthéon de vos parties</h3>${pant.slice(-6).reverse().map(x=>mjRow(`${esc(x.club)} (${x.y0}–${x.y})`,`${x.hon} titre(s) · réputation ${Math.round(x.rep)}${x.fin?' · terminée':''}`)).join('')}`:''}</div>`;
+  return h+'</div>'}
+mjPage('portail','president','Président',m3View);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
