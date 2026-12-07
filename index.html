@@ -4351,6 +4351,79 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
     if(p.reqWhy==='sal'){const bt=ov.querySelector('[data-a=treq][data-v="2"]');if(bt)bt.insertAdjacentHTML('beforebegin','<button data-a="mztreqsal">Lui proposer une revalorisation</button>')}}}
   if(M.type==='dday'&&M.snap!=null){const p=byId(S.market,M.snap),bt=ov.querySelector('[data-a=mclose]');if(p&&bt){const w=Math.round(wageFor(p)*1.15/50)*50;bt.insertAdjacentHTML('beforebegin',`<div class="card tint"><h3>Coup de dernière minute</h3><div>${esc(cname(p.club))} doit vendre avant minuit : <b>${esc(p.n)}</b> (${POSN[p.pos].toLowerCase()}, ${p.age} ans, note ${p.ovr}) pour <b>${eur(p.ask)}</b>, environ 40 % sous sa valeur. Accord immédiat : contrat de deux ans à ${eur(w)} par semaine, plus 10 % de commission d’agent.</div><button class="pri" data-a="mzsnap" ${S.ban||S.squad.length>=28||S.money<p.ask*1.1?'disabled':''}>Signer immédiatement</button></div>`)}}}}
 
+// ========== Fiche des améliorations · lot 1 (Mercato) ==========
+// Événements et règles ajoutés d'après la fiche : ultimatum d'agent, club de rêve, ligues lointaines,
+// retour d'un ancien, résiliation à l'amiable, mise à l'écart, prêté qui veut rester, club qui brade,
+// joueurs blessés à prix réduit, rival qui vend plus cher, sponsor qui finance, déception des fans,
+// club racheté par un milliardaire, recrue star chez le rival, record mondial, avis de l'adjoint.
+const FX={};
+const evF=(k,w,c,mk)=>evD(k,w,()=>{try{return c()}catch(e){return false}},()=>{try{return mk()}catch(e){return null}});
+const fiOut=(p,amt,lab)=>{cashIn('Ventes de joueurs',amt);S.fy.profit+=amt-(p.bk||0);S.fy.sale+=amt;S.squad=S.squad.filter(x=>x!==p);delete S.tl[p.id];S.offers=S.offers.filter(o=>o.pid!==p.id);news(lab)};
+const EXO=[['Al-Nasr Riyadh','Saudi Pro League'],['Al-Rayyan Doha','Qatar Stars League'],['Austin Lone Stars','MLS'],['Shanghai Harbour','Chinese Super League'],['Al-Wahda Abu Dhabi','UAE Pro League'],['Yokohama Marinos FC','J1 League']];
+// 1. Ultimatum de l'agent pour un joueur suivi
+evF('fiulti',3,()=>winOpen()&&S.market.some(p=>p.fol&&p.club!=null&&!p.agreed&&!p.pre),()=>{const p=pick(S.market.filter(p=>p.fol&&p.club!=null&&!p.agreed&&!p.pre));const a=agentOf(p);
+  return {t:'Ultimatum de l’agent',txt:`${a}, l’agent de ${p.n} (${cname(p.club)}), vous met la pression : plusieurs clubs sont prêts à payer le prix demandé (${eur(p.ask)}). Sans offre de votre part maintenant, il emmène son joueur ailleurs.`,mid:p.id,o:[['Faire une offre au prix demandé',{fx:'ultiGo'}],['Laisser filer le joueur',{fx:'ultiLose'}]]}});
+FX.ultiGo=M=>{const p=byId(S.market,M.mid);if(p)tnegOpen(p,p.ask)};
+FX.ultiLose=M=>{const p=byId(S.market,M.mid);if(!p)return;S.market=S.market.filter(x=>x!==p);news(`${p.n} s’engage finalement avec un autre club.`)};
+// 2. Un joueur rêve d'un club précis
+evF('fireve',2,()=>S.squad.some(p=>!p.loan&&!p.dream&&p.ovr>=teamAvg()+2&&p.age<=29),()=>{const p=pick(S.squad.filter(p=>!p.loan&&!p.dream&&p.ovr>=teamAvg()+2&&p.age<=29)),c=clubPick(Math.max(ME().s+4,p.ovr),94);
+  return {t:'Un joueur rêve d’un autre club',txt:`${p.n} confie à la presse que jouer un jour pour ${cname(c)} est le rêve de sa vie. Son entourage demande que le club ne bloque pas un éventuel transfert.`,pid:p.id,dc:c,o:[['Promettre de ne pas le retenir',{hap:12,fx:'dreamOk'}],['Refuser : il est sous contrat',{hap:-15,mor:1,fx:'dreamNo'}]]}});
+FX.dreamOk=M=>{const p=byId(S.squad,M.pid);if(!p)return;p.dream=M.dc;if(winOpen()){S.offers.push({id:S.uid++,pid:p.id,club:M.dc,amt:rnd(pval(p)*R(1,1.2)),exp:7,neg:0});news(`${cname(M.dc)} passe à l’action : offre pour ${p.n}.`)}};
+FX.dreamNo=M=>{const p=byId(S.squad,M.pid);if(p)p.dream=-1};
+// 3. Ligues lointaines qui achètent les joueurs de 30 ans et plus
+evF('fiexo',3,()=>winOpen()&&S.squad.length>16&&S.squad.some(p=>!p.loan&&p.age>=30&&p.ovr>=lgMean(ME().c,ME().d)-6),()=>{const p=pick(S.squad.filter(p=>!p.loan&&p.age>=30&&p.ovr>=lgMean(ME().c,ME().d)-6)),[club,lg]=pick(EXO),amt=rnd(pval(p)*R(1.4,2));
+  return {t:'Offre venue de loin',txt:`${club} (${lg}) propose ${eur(amt)} pour ${p.n}, ${p.age} ans, et lui offre un salaire trois fois supérieur. Le joueur est tenté par cette dernière grosse expérience.`,pid:p.id,amt,ex:club,o:[['Accepter la vente',{fx:'exoSell'}],['Refuser',{hap:-10}]]}});
+FX.exoSell=M=>{const p=byId(S.squad,M.pid);if(!p||S.squad.length<=14)return;fiOut(p,M.amt,`${p.n} part à ${M.ex} pour ${eur(M.amt)}.`)};
+// 4. Retour d'un ancien joueur du club
+evF('firet',2,()=>{const Z=MZ();return Z.th.some(e=>e.dir==='out'&&e.y!==seasonLbl()&&e.age<=31&&!e.back)},()=>{const Z=MZ(),L=Z.th.filter(e=>e.dir==='out'&&e.y!==seasonLbl()&&e.age<=31&&!e.back);if(!L.length)return null;const e=pick(L);e.back=1;
+  const yrs=Math.max(1,S.year-(+String(e.y).slice(0,4)||S.year)),p=mkP(e.pos,cl(e.ovr+RI(-2,2),40,92),e.age+yrs,e.ovr);p.n=e.n;p.club=null;p.ct=0;p.ask=0;p.exr=1;p.src='Ancien joueur du club';p.fol=1;scoutEst(p);S.market.push(p);
+  return {t:'Un ancien veut revenir',txt:`${p.n}, parti du club en ${e.y} (${e.club}), est libre. Il vous appelle : il rêve de revenir et de porter à nouveau vos couleurs. Les supporters ne l’ont pas oublié.`,mid:p.id,o:[['Discuter de son contrat',{fx:'retGo'}],['Pas cette fois',{}]]}});
+FX.retGo=M=>{const p=byId(S.market,M.mid);if(p&&S.squad.length<28)ctOpen(p,'free',0)};
+// 5. Résiliation de contrat à l'amiable
+evF('firesil',2,()=>S.squad.length>18&&S.squad.some(p=>!p.loan&&(p.hap||65)<45&&p.ct>=2&&p.ovr<teamAvg()-3),()=>{const p=pick(S.squad.filter(p=>!p.loan&&(p.hap||65)<45&&p.ct>=2&&p.ovr<teamAvg()-3)),c=rnd(p.w*48*p.ct*.5);
+  return {t:'Résiliation à l’amiable',txt:`${p.n} ne joue plus et souhaite partir. Son agent propose de résilier le contrat : le club verserait ${eur(c)}, soit la moitié des salaires restants, et économiserait le reste.`,pid:p.id,amt:c,o:[[`Résilier (${eur(c)})`,{fx:'resil'}],['Le garder',{hap:-6}]]}});
+FX.resil=M=>{const p=byId(S.squad,M.pid);if(!p||S.squad.length<=14)return;if(!pay(M.amt,'Indemnités de résiliation'))return;S.squad=S.squad.filter(x=>x!==p);delete S.tl[p.id];S.offers=S.offers.filter(o=>o.pid!==p.id);news(`Contrat de ${p.n} résilié d’un commun accord.`)};
+// 6. Mise à l'écart d'un joueur qui veut partir
+evF('filoft',2,()=>S.squad.some(p=>p.req&&!p.loan&&!p.inj),()=>{const p=pick(S.squad.filter(p=>p.req&&!p.loan&&!p.inj));
+  return {t:'Un joueur pourrit l’ambiance',txt:`${p.n}, qui veut partir, traîne des pieds à l’entraînement et critique le club en privé. Le capitaine vous demande d’agir.`,pid:p.id,o:[['L’écarter du groupe (un mois)',{hap:-20,mor:3,pop:-1,inj:28}],['Le réintégrer et calmer le jeu',{hap:10,mor:-2}],['Le mettre en vente',{fx:'loftSell'}]]}});
+FX.loftSell=M=>{const p=byId(S.squad,M.pid);if(!p)return;S.tl[p.id]=rnd(pval(p)*.9);news(`${p.n} est placé sur la liste des transferts (${eur(S.tl[p.id])}).`)};
+// 7. Un joueur prêté veut rester dans son club d'accueil
+evF('fistay',2,()=>{const m=+S.cal[S.day].date.slice(5,7);return m>=3&&m<=5&&S.out.some(o=>o.mp>=8&&lAvg(o)>=6.6&&!o.stayAsk)},()=>{const L=S.out.filter(o=>o.mp>=8&&lAvg(o)>=6.6&&!o.stayAsk);if(!L.length)return null;const o=pick(L);o.stayAsk=1;const amt=rnd(pval(o.p)*R(.9,1.15));
+  return {t:'Un prêté veut rester',txt:`${o.p.n} s’épanouit à ${cname(o.club)} (${o.mp} matchs, note ${lAvg(o).toLocaleString('fr-FR',{maximumFractionDigits:1})}). Il demande à y rester définitivement ; ${cname(o.club)} propose ${eur(amt)}.`,lid:o.p.id,amt,o:[[`Le vendre (${eur(amt)})`,{fx:'staySell'}],['Refuser : il reviendra',{fx:'stayNo'}]]}});
+FX.staySell=M=>{const i=S.out.findIndex(o=>o.p.id===M.lid);if(i<0)return;const o=S.out[i],p=o.p;S.out.splice(i,1);cashIn('Ventes de joueurs',M.amt);S.fy.profit+=M.amt-(p.bk||0);S.fy.sale+=M.amt;news(`${p.n} est transféré définitivement à ${cname(o.club)} pour ${eur(M.amt)}.`)};
+FX.stayNo=M=>{const o=S.out.find(o=>o.p.id===M.lid);if(o)o.p.hap=cl((o.p.hap||65)-15,0,100)};
+// 8. Un club en difficulté brade un joueur
+evF('fibrade',2,()=>winOpen()&&S.squad.length<28,()=>{const C=ME(),m=lgMean(C.c,C.d),c=clubPick(m-6,m+8),age=RI(21,29),ovr=cl(Math.round(m+RI(-1,6)),40,90),p=mkP(pick(['D','M','M','A','A','G']),ovr,age,ovr+(age<24?RI(1,6):0));
+  p.club=c;p.ct=RI(1,3);p.ask=rnd(pval(p)*.5);p.tries=0;p.src='Bradé : son club est en difficulté financière';p.fol=1;scoutEst(p);S.market.push(p);
+  return {t:'Un club brade ses joueurs',txt:`${cname(c)} est au bord de la faillite et doit vendre vite. ${p.n} (${POSN[p.pos].toLowerCase()}, ${age} ans, note ${ovr}) est proposé à ${eur(p.ask)}, environ la moitié de sa valeur.`,mid:p.id,o:[['Faire une offre',{fx:'bradeGo'}],['Pas intéressé',{}]]}});
+FX.bradeGo=M=>{const p=byId(S.market,M.mid);if(p)tnegOpen(p,p.ask)};
+// pousse un peu la fréquence des décisions, puisque la liste d'événements s'allonge
+{const _w=weekClose;weekClose=function(){_w();if(!S.modal&&!S.over&&Math.random()<.5)evtWeek()}}
+{const _e=evtApply;evtApply=function(i){const M=S.modal,o=M&&M.type==='evt'&&M.o[+i];_e(i);if(o&&o[1].fx&&FX[o[1].fx]&&S.modal!==M)FX[o[1].fx](M)}}
+// 9. Joueurs blessés sur le marché, moins chers
+{const _m=mkMarket;mkMarket=function(n){const k=S.market.length;_m(n);S.market.slice(k).forEach(p=>{if(p.club!=null&&!p.pre&&Math.random()<.08){p.injM=RI(20,70);p.ask=rnd(p.ask*.6);p.src=`Blessé (environ ${Math.ceil(p.injM/7)} semaines) : prix réduit de 40 %`}})}}
+{const _s=signP;signP=function(p,fee){const ex=p.exr;_s(p,fee);if(p.injM){p.inj=p.injM;news(`${p.n} arrive blessé : indisponible environ ${Math.ceil(p.injM/7)} semaines.`);delete p.injM}
+  if(ex){delete p.exr;S.pop=cl(S.pop+2,5,100);news(`Retour aux sources : ${p.n} revient au club, les supporters sont ravis.`)}}}
+// 10. Le rival historique vend plus cher
+{const _t=tnegOpen;tnegOpen=function(p,amt){if(S.ven&&p.club!=null&&p.club===S.ven.rival&&!p.rivx){p.rivx=1;p.ask=rnd(p.ask*1.3);amt=Math.max(amt||0,p.ask);news(`${cname(p.club)}, votre rival historique, n’aime pas traiter avec vous : il réclame 30 % de plus pour ${p.n}.`)}_t(p,amt)}}
+// 11. Sponsor qui finance une partie d'une grosse recrue · 12. déception des supporters après un échec
+{const _c=ctSign;ctSign=function(p,M){_c(p,M);if(M.mode==='buy'&&(M.fee||0)>=1e6&&p.ovr>=teamAvg()+2&&Math.random()<.35){const s=rnd(M.fee*R(.1,.2));cashIn('Sponsors',s);news(`Un de vos partenaires finance une partie de l’arrivée de ${p.n} : ${eur(s)} versés en échange de sa présence dans les campagnes publicitaires.`)}}}
+{const _a=ctAbandon;ctAbandon=function(broke){const M=S.modal,p=M&&ctPlayer(M);_a(broke);if(p&&M.mode==='buy'&&p.ovr>=teamAvg()+4){S.pop=cl(S.pop-1.5,5,100);news(`Les supporters sont déçus : l’arrivée de ${p.n}, annoncée dans la presse, tombe à l’eau.`)}}}
+// 13. Un club rival racheté par un milliardaire
+{const _n=newSeason;newSeason=function(){_n();if(Math.random()<.35){const C=ME(),L=allIds().filter(i=>S.clubs[i].c===C.c&&S.clubs[i].d<=C.d+1);if(L.length){const c=pick(L),cb=S.clubs[c];cb.s=Math.min(94,cb.s+5);cb.rich=S.year;news(`Coup de tonnerre : ${cb.n} est racheté par un milliardaire étranger. Le club annonce un mercato XXL et se renforce nettement.`)}}}}
+// 14. Recrue star chez le rival et record du monde
+{const _f=mxFeed;mxFeed=function(n){const X=mxE(),top=X.feed[0];_f(n);const nw=[];for(const f of X.feed){if(f===top)break;nw.push(f)}
+  const rv=S.ven&&S.ven.rival!=null?cname(S.ven.rival):null;nw.forEach(f=>{if(rv&&f.fee>=3e6&&f.t.endsWith('→ '+rv)){news(`Votre rival ${rv} frappe fort : ${f.t.split(' : ')[0]} pour ${eur(f.fee)}.`);toast(`${rv} s’offre une recrue de prestige`)}
+    if(f.fee>(S.fiWR||2.2e8)){S.fiWR=f.fee;news(`Record du monde ! ${f.t} pour ${eur(f.fee)}, le transfert le plus cher de l’histoire.`)}})}}
+// 15. L'avis de l'adjoint avant une offre de transfert
+const fiAdvice=p=>{const ta=teamAvg(),N=mzNeeds(),nd=N.find(x=>x.pos===p.pos),v=pval(p),r=p.ask/v,t=[];
+  t.push(p.ovr>=ta+3?'il serait titulaire tout de suite':p.ovr>=ta-1?'il peut entrer dans la rotation':'il ne ferait pas mieux que vos titulaires actuels');
+  if(nd)t.push(nd.pr>=40?'c’est justement un poste où il manque du monde':nd.pr>=15?'le poste mérite un renfort':'vous êtes déjà bien fourni à ce poste');
+  t.push(r>1.4?'le prix est nettement au-dessus de sa valeur':r>1.15?'le prix est un peu élevé':'le prix est raisonnable');
+  if(p.age>=31)t.push('à son âge, il perdra vite de la valeur');else if(p.age<=21&&p.pot>=p.ovr+8)t.push('il a une vraie marge de progression');
+  const ok=(p.ovr>=ta-1?1:0)+(nd&&nd.pr>=15?1:0)+(r<=1.25?1:0);return `<div class="react"><b>L’avis de votre adjoint :</b> ${t.join(', ')}. ${ok>=3?'Je fonce.':ok===2?'Ça peut se faire, sans surpayer.':'Je ne suis pas convaincu.'}</div>`};
+{const _m=modal;modal=function(){_m();const M=S.modal;if(!M||M.type!=='tneg')return;const p=byId(S.market,M.pid),bd=$('ov').querySelector('.bd');if(p&&bd&&!bd.querySelector('.fiadv'))bd.insertAdjacentHTML('afterbegin',`<div class="fiadv">${fiAdvice(p)}</div>`)}}
+
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
