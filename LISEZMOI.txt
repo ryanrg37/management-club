@@ -1,0 +1,10 @@
+Président de Club : application installable (Android et iPhone)
+
+1. Mettre le dossier en ligne (hébergement gratuit en HTTPS), par exemple :
+   - Netlify Drop : app.netlify.com/drop, glissez-déposez ce dossier (créez un compte gratuit pour garder le site) ;
+   - ou GitHub Pages, ou Cloudflare Pages.
+2. Ouvrir l'adresse obtenue sur le téléphone :
+   - Android (Chrome) : menu ⋮ puis « Installer l'application » ;
+   - iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil ».
+L'application fonctionne ensuite hors connexion. Les parties sont sauvegardées sur le téléphone.
+Le dossier doit être servi tel quel (index.html à la racine). Ouvrir index.html directement depuis un fichier fonctionne aussi, mais sans installation.
