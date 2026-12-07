@@ -4636,6 +4636,45 @@ document.addEventListener('keydown',e=>{const tg=e.target,tn=tg&&tg.tagName;if(t
 @media (prefers-reduced-motion:reduce){.cine,.cn-ic,.cn-t,.cn-s{animation:none}.cn-conf{display:none}}`;document.head.appendChild(st);fiZoom()})();
 // Écran des nouveautés après la mise à jour
 setTimeout(()=>{if(lsG('pdc-new','')==='fiche-1'||cineOff())return;lsS('pdc-new','fiche-1');cine({bg:'blue',fr:[{ic:'🆕',t:'Quoi de neuf ?',s:'Une grosse mise à jour arrive au club.'},{ic:'💼',t:'Mercato',s:'Ultimatums d’agents, clubs qui bradent, ligues lointaines, retours d’anciens, joueurs blessés à prix réduit…'},{ic:'⚽',t:'Matchs',s:'Penaltys, cartons rouges, VAR, blessures, suspensions, statistiques de tirs.'},{ic:'👥',t:'Effectif',s:'Joueur et but du mois, objectifs individuels, 14 nouveaux événements de vestiaire.'},{ic:'💶',t:'Finances',s:'Valeur du club, clubs les plus riches, assurances, droits à l’image, impôts, fondation, écran géant.'},{ic:'🎬',t:'Cinématiques et réglages',s:'Signatures, trophées, montées, grands matchs. Boutons 🎬 🔊 A− A+ en haut, Espace pour continuer.'}]})},1500);
+// ========== Fiche des améliorations · lot 5 (règles de contrat et mercato) ==========
+// Bonus titre ou qualification européenne, salaire évolutif, quotas de joueurs formés localement,
+// limite de joueurs extra-communautaires, permis de travail en Angleterre, double nationalité,
+// clause de non-concurrence entre rivaux, mercato automatique.
+const EUSET=['France','Espagne','Allemagne','Italie','Portugal','Pays-Bas','Belgique','Croatie','Danemark','Pologne','Suède','Autriche','Grèce','Irlande','Roumanie','Tchéquie','Hongrie','Slovaquie','Slovénie','Finlande','Bulgarie','Luxembourg'];
+const fiHome=()=>CO[ME().c].n;
+const fiN2=p=>{natOf(p);if(p.nat2===undefined){const h=hsh(p.n+'n2');p.nat2=!EUSET.includes(p.nat)&&h%4===0?pick(['Portugal','Espagne','Italie','France','Belgique']):null}return p.nat2};
+const fiEU=p=>EUSET.includes(natOf(p))||!!fiN2(p);
+const fiHG=p=>!!(p.youth||p.hg||p.stag)||(natOf(p)===fiHome()&&p.age<=23&&!p.from);
+const FILIM=4;
+const fiNonEU=()=>S.squad.filter(p=>!p.loan&&!fiEU(p)).length;
+function fiRuleBlock(p){const C=ME();if(CO[C.c].n==='Angleterre'){if(!fiEU(p)&&natOf(p)!=='Angleterre'&&natOf(p)!=='Écosse'){const need=lgMean(C.c,C.d)-3;if(p.ovr<need)return `Permis de travail refusé : ${p.n} (${natOf(p)}) n’a pas assez de sélections ni un niveau suffisant (note ${p.ovr}, minimum ${Math.round(need)}).`}return null}
+  if(!fiEU(p)&&fiNonEU()>=FILIM)return `Limite atteinte : vous avez déjà ${FILIM} joueurs extra-communautaires. ${p.n} (${natOf(p)}) ne peut pas être inscrit. Vendez ou prêtez un joueur hors UE d’abord.`;return null}
+{const _o=ctOpen;ctOpen=function(p,mode,fee){if(mode!=='ext'&&mode!=='opt'){const b=fiRuleBlock(p);if(b){toast(b);news(b);return}}_o(p,mode,fee);const M=S.modal;if(M&&M.type==='contract'){M.o.tb=0;M.o.inc=0}}}
+{const _s=ctScore;ctScore=function(p,M){let s=_s(p,M);const o=M.o,d=M.d;if(o.tb)s+=o.tb/(d.w*48)*.5*(ME().s>=lgMean(ME().c,ME().d)?1:.5);if(o.inc)s+=o.inc*.012*(p.age<=26?1.2:.8);return s}}
+{const _c=ctCost;ctCost=function(p,M){const c=_c(p,M),o=M.o;if(o.inc&&o.y>1){let extra=0;for(let k=1;k<o.y;k++)extra+=o.w*48*(Math.pow(1+o.inc/100,k)-1);c.total+=Math.round(extra)}return c}}
+{const _s=ctSign;ctSign=function(p,M){const o=M.o;_s(p,M);p.tb=o.tb||0;p.inc=o.inc||0;if(o.tb||o.inc)news(`Clauses du contrat de ${p.n} :${o.tb?` bonus de ${eur(o.tb)} en cas de titre ou de qualification européenne`:''}${o.tb&&o.inc?',':''}${o.inc?` salaire en hausse de ${o.inc} % chaque saison`:''}.`)}}
+// champs ajoutés à la fenêtre de contrat
+{const _m=modal;modal=function(){_m.apply(this,arguments);try{const M=S.modal;if(!M||M.type!=='contract')return;const ov=$('ov'),lab=ov&&ov.querySelector('label[for="ct-rc"]');if(!lab||ov.querySelector('#ct-tb'))return;const p=ctPlayer(M);
+  lab.insertAdjacentHTML('beforebegin',`<label for="ct-tb">Bonus titre ou qualification européenne (€)</label><input type="number" id="ct-tb" min="0" step="10000" value="${M.o.tb||0}" data-in="ct" data-v="tb" style="width:100%"><div class="mut">Versé seulement si le club est champion, gagne la coupe ou se qualifie pour l’Europe.</div>
+  <label for="ct-inc">Hausse de salaire chaque saison (%)</label><select id="ct-inc" data-in="ct" data-v="inc">${[0,3,5,8,10].map(v=>`<option value="${v}" ${(M.o.inc||0)===v?'selected':''}>${v?'+'+v+' % par an':'Salaire fixe'}</option>`).join('')}</select><div class="mut">Un salaire qui augmente plaît aux jeunes joueurs.</div>
+  ${p?`<div class="mut">Nationalité : ${esc(natOf(p))}${fiN2(p)?` (double nationalité ${esc(p.nat2)} : compte comme européen)`:''}${fiEU(p)?'':' · extra-communautaire'}.</div>`:''}`)}catch(e){}}}
+// bonus titre et salaires évolutifs en fin de saison
+{const _e=endSeason;endSeason=function(){_e();try{const s=S.sum;if(s&&(s.pos===1||s.cup||(s.eu&&s.eu.length))){const L=S.squad.filter(p=>p.tb>0);if(L.length){const t=L.reduce((a,p)=>a+p.tb,0);cashOut('Primes de résultats',t);news(`Bonus de résultats versés à ${L.length} joueur${L.length>1?'s':''} : ${eur(t)}.`)}}}catch(e){}}}
+{const _n=newSeason;newSeason=function(){_n();try{if(S.over||(S.modal&&S.modal.type==='fired'))return;S.squad.forEach(p=>{if(p.inc>0&&!p.loan)p.w=Math.round(p.w*(1+p.inc/100)/50)*50})}catch(e){}}}
+// quotas de joueurs formés localement : contrôle à la fermeture des fenêtres
+function fiQuota(){const hg=S.squad.filter(p=>!p.loan&&fiHG(p)).length;if(hg<4){const f=rnd(50e3+ME().s*2e3);cashOut('Amendes de la ligue',f);S.pop=cl(S.pop-1,5,100);news(`Liste des joueurs : seulement ${hg} joueur${hg>1?'s':''} formé${hg>1?'s':''} localement (minimum 4). Amende de ${eur(f)}.`)}else news(`Liste des joueurs validée par la ligue : ${hg} joueurs formés localement, ${fiNonEU()} extra-communautaire${fiNonEU()>1?'s':''}.`)}
+{const _w=weekClose;weekClose=function(){const o=winOpen();_w();try{if(S.fiWin===true&&!winOpen())fiQuota();S.fiWin=winOpen()}catch(e){}}}
+// clause de non-concurrence : certains joueurs du rival ne peuvent pas venir chez vous
+{const _t=tnegOpen;tnegOpen=function(p,amt){try{if(p&&S.ven&&p.club===S.ven.rival&&hsh(p.n+'ncc')%3===0){const m=`Transfert impossible : le contrat de ${p.n} contient une clause de non-concurrence qui interdit un départ chez ${cname(S.me)}, le grand rival.`;toast(m);news(m);return}}catch(e){}return _t.apply(this,arguments)}}
+// mercato automatique
+function fiAutoMerc(){if(!winOpen()){toast('Le mercato est fermé.');return}const log=[];const need=mzNeeds().filter(x=>x.pr>15).slice(0,2);let budget=Math.max(0,S.money*.45);
+  need.forEach(n=>{const c=S.market.filter(p=>p.club!=null&&p.pos===n.pos&&!p.pre&&p.ovr>=n.avg+2&&(p.ask||pval(p))<=budget&&!fiRuleBlock(p)&&!(S.ven&&p.club===S.ven.rival)).sort((a,b)=>(b.ovr-b.age/3)-(a.ovr-a.age/3))[0];if(!c)return;const fee=c.ask||pval(c);
+    S.market=S.market.filter(x=>x!==c);cashOut('Achats de joueurs',fee);c.ct=RI(2,4);c.w=wageFor(c);c.hap=75;signP(c,fee);budget-=fee;log.push(`${c.n} (${POSN[c.pos].toLowerCase()}, ${c.ovr}) pour ${eur(fee)}`)});
+  const T=teamAvg(),surplus=S.squad.filter(p=>!p.loan&&!p.youth&&p.ovr<T-6&&p.age>=27).sort((a,b)=>a.ovr-b.ovr).slice(0,Math.max(0,S.squad.length-26)+1);
+  surplus.forEach(p=>{const v=rnd(pval(p)*R(.8,1));fiOut(p,v,`${p.n} vendu ${eur(v)} (mercato automatique).`);log.push(`vente de ${p.n} (${eur(v)})`)});
+  const m=log.length?`Mercato automatique : ${log.join(', ')}.`:'Mercato automatique : aucune opération intéressante dans votre budget.';news(m);toast(m)}
+{const _a=act;act=function(a,v,b){if(a==='fiauto'){fiAutoMerc();render();return}return _a(a,v,b)}}
+{const _v=V.mercato;V.mercato=function(){const h=_v.apply(this,arguments);try{const i=h.indexOf('</div>');const hg=S.squad.filter(p=>!p.loan&&fiHG(p)).length;const bar=`<div class="card tint" style="margin:0 0 12px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px"><span>Formés localement : <b>${hg}</b> / 4 minimum</span><span>Extra-communautaires : <b>${fiNonEU()}</b> / ${CO[ME().c].n==='Angleterre'?'permis de travail':FILIM}</span><button class="sm" data-a="fiauto" ${winOpen()?'':'disabled'} title="Achète et vend automatiquement selon les besoins de l’effectif">Mercato automatique</button></div>`;return i<0?bar+h:h.slice(0,i+6)+bar+h.slice(i+6)}catch(e){return h}}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 }
