@@ -3507,7 +3507,13 @@ V.boutique=function(){const H=SH(),P=shopParts(),last=H.hist[0],dv=shDv();
   if(alerts.length)h+=`<div class="alert" style="margin-bottom:14px">${alerts.map(esc).join('<br>')}</div>`;
   if(bqt==='vue'){h+=P.steps+shMap()+P.chan;
     const ex=Object.keys(POS).concat('popup').filter(k=>last&&last.ch[k]&&last.ch[k].u);if(ex.length)h+=`<div class="card" style="margin-top:14px"><h3>Autres points de vente · semaine passée</h3>${ex.map(k=>`<div class="row"><span>${SHCH[k]}</span><b>${num(last.ch[k].u)} pièces · ${eur(Math.round(last.ch[k].r))}</b></div>`).join('')}</div>`}
-  else if(bqt==='stock')h+=P.stock+P.misc;
+  else if(bqt==='stock'){h+=P.stock;{    const ev=Object.entries(SHIT).filter(([,I])=>I.ev);
+    h+=`<div class="card" style="margin:14px 0"><h3>Maillots et produits d’événement</h3><div class="mut">Des occasions limitées dans le temps : commandez à temps, mais pas trop. Les invendus ne se vendent plus une fois l’événement passé, sauf à un déstockeur.</div>
+     <div class="scroll"><table><thead><tr><th>Article</th><th>Événement</th><th class="n">Prix</th><th class="n">Stock</th><th class="n">En commande</th><th class="n">Quantité</th><th></th></tr></thead><tbody>${ev.map(([k,I])=>{const it=H.it[k],on=shEvOn(I.ev),pend=it.ord.reduce((a,o)=>a+o.q,0);
+      return `<tr><td><b>${esc(I.n)}</b><div class="mut">coût ${eur(I.c)} · livré en ${I.lead} sem.</div></td><td>${on?`<span class="tag g">${EVN[I.ev]} · ${H.evOn[I.ev]} sem.</span>`:`<span class="tag">${EVN[I.ev]}</span>`}<div class="mut">${EVD[I.ev]}</div></td>
+      <td class="n"><input type="number" min="1" max="400" value="${it.pr}" data-in="bqpr" data-v="${k}" aria-label="Prix ${esc(I.n)}" style="width:5em"> €</td><td class="n">${num(it.st)}</td><td class="n">${pend?num(pend):'—'}</td>
+      <td class="n"><input type="number" min="50" step="50" value="${it.q}" data-in="bqq" data-v="${k}" aria-label="Quantité ${esc(I.n)}" style="width:5.5em"></td>
+      <td><button class="sm" data-a="bqord" data-v="${k}">Commander · ${eur(Math.round(it.q*shUnitCost(k,it.q)))}</button>${!on&&it.st?` <button class="sm" data-a="bqliqi" data-v="${k}">Déstocker · ${eur(Math.round(it.st*I.c*.2))}</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`}h+=P.misc}
   else if(bqt==='maillot'){const O=shDesOpt(),D=H.design&&H.design.y===S.year?H.design:null,E=H.eq,canEq=S.year>=E.until&&shMonth()>=6&&shMonth()<=8;
     h+=`<div class="card" style="margin-bottom:14px"><div class="row"><h3>Design du maillot ${seasonLbl()}</h3>${D?`<span class="tag g">${DES[D.k].n}${D.vote?' · voté par les supporters':''}</span>`:''}</div>
      <div class="mut">${D?`Accueil du public : <b>${D.f>=1.2?'triomphal':D.f>=1.05?'très bon':D.f>=.95?'correct':'mitigé'}</b> (ventes de maillots ×${D.f.toFixed(2)}).`:'Choisissez le design du maillot de la saison : il joue sur toutes les ventes de maillots domicile, extérieur, enfant et floqués. Le succès d’un design ne se découvre qu’après coup. Faire voter les supporters (20 000 €) retient le design préféré du public, réjouit les ultras et donne un petit bonus. Sans choix avant août, le classique est retenu.'}</div>
@@ -3517,13 +3523,7 @@ V.boutique=function(){const H=SH(),P=shopParts(),last=H.hist[0],dv=shDv();
      <div class="mut">Choix l’été, pour deux saisons. Il touche les maillots : prix d’achat, attrait et prime versée chaque semaine. Prime actuelle : <b>${eur(shEqFee())} / sem</b>.</div>
      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${Object.entries(EQ).map(([k,x])=>{const fee=Math.round(40000*S.pop*[1,.35,.12][ME().d]*(.6+.8*cstr(ME().c))/52*x.fee);return `<div class="card tint" style="gap:6px;${E.k===k?'outline:2px solid var(--club)':''}"><b>${x.n}</b><span class="mut">${x.d}</span><div class="row"><span>Prime</span><b>${eur(fee)} / sem</b></div><div class="row"><span>Coût d’un maillot</span><b>${x.cost===1?'normal':'+'+Math.round((x.cost-1)*100)+' %'}</b></div><div class="row"><span>Attrait</span><b>${k==='propre'?'−8 %, puis +4 % par saison':'+'+Math.round((x.dem-1)*100)+' %'}</b></div>${canEq?`<button class="sm" data-a="bqeq" data-v="${k}">Signer</button>`:''}</div>`}).join('')}</div></div>`;
     h+=P.fl;
-    const ev=Object.entries(SHIT).filter(([,I])=>I.ev);
-    h+=`<div class="card"><h3>Maillots et produits d’événement</h3><div class="mut">Des occasions limitées dans le temps : commandez à temps, mais pas trop. Les invendus ne se vendent plus une fois l’événement passé, sauf à un déstockeur.</div>
-     <div class="scroll"><table><thead><tr><th>Article</th><th>Événement</th><th class="n">Prix</th><th class="n">Stock</th><th class="n">En commande</th><th class="n">Quantité</th><th></th></tr></thead><tbody>${ev.map(([k,I])=>{const it=H.it[k],on=shEvOn(I.ev),pend=it.ord.reduce((a,o)=>a+o.q,0);
-      return `<tr><td><b>${esc(I.n)}</b><div class="mut">coût ${eur(I.c)} · livré en ${I.lead} sem.</div></td><td>${on?`<span class="tag g">${EVN[I.ev]} · ${H.evOn[I.ev]} sem.</span>`:`<span class="tag">${EVN[I.ev]}</span>`}<div class="mut">${EVD[I.ev]}</div></td>
-      <td class="n"><input type="number" min="1" max="400" value="${it.pr}" data-in="bqpr" data-v="${k}" aria-label="Prix ${esc(I.n)}" style="width:5em"> €</td><td class="n">${num(it.st)}</td><td class="n">${pend?num(pend):'—'}</td>
-      <td class="n"><input type="number" min="50" step="50" value="${it.q}" data-in="bqq" data-v="${k}" aria-label="Quantité ${esc(I.n)}" style="width:5.5em"></td>
-      <td><button class="sm" data-a="bqord" data-v="${k}">Commander · ${eur(Math.round(it.q*shUnitCost(k,it.q)))}</button>${!on&&it.st?` <button class="sm" data-a="bqliqi" data-v="${k}">Déstocker · ${eur(Math.round(it.st*I.c*.2))}</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`}
+    h+=`<div class="card tint"><div class="row"><span>Les maillots et produits d’événement (derby, Europe, titre, anniversaire) se commandent dans <b>Stocks et commandes</b>.</span><button class="sm" data-a="bqt" data-v="stock">Y aller</button></div></div>`}
   else if(bqt==='reseau'){h+=`<div class="grid" style="margin-bottom:14px">${Object.entries(POS).map(([k,P])=>{const Q=H.pos[k],c=Math.round(P.cost*(k==='etr'?1:dv)/1e4)*1e4,w=last&&last.ch[k];
       return `<div class="card"><div class="row"><h3>${P.n}</h3>${Q?Q.left?'<span class="tag">En travaux</span>':'<span class="tag g">Ouverte</span>':''}</div><div class="mut">${P.d} Loyer et vendeurs ${eur(Math.round(P.rent*(k==='etr'?1:dv)))} / sem. Demande le niveau ${P.lv}${P.pop?` et ${P.pop} de popularité`:''}.</div>
       ${Q&&Q.left?`<div class="mut">Ouverture dans ${Q.left} semaine${Q.left>1?'s':''}.</div>`:''}${Q&&!Q.left&&w?`<div class="row"><span>Semaine passée</span><b>${num(w.u)} pièces · ${eur(Math.round(w.r))}</b></div>`:''}
@@ -6412,6 +6412,7 @@ mjPage('portail','monde5','Le monde du foot',m5World);
 // Couche d'affichage posée par-dessus V.mercato : les règles du mercato ne changent pas.
 let mkView=lsG('pdc-mkview','cards'),mkPos='',mkSort='fit',mkBud=lsG('pdc-mkbud','0')==='1';
 document.head.insertAdjacentHTML('beforeend',`<style>
+td>button.sm{white-space:nowrap}
 .mkdash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,44%),1fr));gap:10px;margin:0 0 14px}
 @media (max-width:600px){.mkt{padding:10px}.mkt .v{font-size:21px}.mkt .s{font-size:12px}.mkbar .lab,.mklegend{display:none}}
 .mkt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:2px;text-align:left;min-height:0;font-weight:400;cursor:default}
