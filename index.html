@@ -351,7 +351,7 @@ const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0,useGrouping:'always'});
+const NF0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0,useGrouping:'always'}),nf={format:n=>NF0.format(n).replace(/\u202f/g,'\u00a0')};
 const num=n=>nf.format(Math.round(n));
 const eur=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e6)return s+(a/1e6).toLocaleString('fr-FR',{maximumFractionDigits:2})+' M€';if(a>=1e4)return s+nf.format(a/1e3)+' k€';return s+nf.format(a)+' €'};
 const eur2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -1901,20 +1901,22 @@ function mxReport(p){mxP(p);const k=p.kn||0;if(!k)return '<span class="mut">Pas 
   return `<div>Points forts : <b>${s[sd%s.length]}</b>${k>=2?`, <b>${s[(sd+2)%s.length]}</b>`:''}.${k>=2?` Point faible : ${w[sd%w.length]}.`:''}${k>=2?` Caractère : <b>${PERS[p.pers]}</b>.`:''}${k>=3?` Exigences salariales attendues : environ ${eur(Math.round(wageFor(p)*1.1/50)*50)} / sem.`:''}</div><div class="mut">Connaissance du joueur : ${k}/3 observation${k>1?'s':''}.</div>`}
 // ----- négociation du transfert (achat) -----
 function tnegOpen(p,amt){mxP(p);const X=mxE();if(p.riv==null&&(pval(p)>1.5e6||(p.age<=21&&p.pot>=75))&&Math.random()<.4){p.riv=clubPick(ME().s-3,94);p.rivT=RI(4,9);p.ask=rnd(p.ask*1.08);news(`${cname(p.riv)} est aussi sur ${p.n} : la concurrence fait monter le prix.`)}
-  S.modal={type:'tneg',pid:p.id,o:{now:Math.round(amt||p.ask),inst:0,bon:0,son:0,inc:0,buyb:0},tries:0,msg:''}}
-function tnegVal(p,o){const inc=o.inc?S.squad.find(x=>x.id===o.inc):null,incV=inc?pval(inc)*cl(.6+(inc.ovr-S.clubs[p.club].s+6)/30,.4,.95):0;
-  return {v:o.now+o.inst*.9+o.bon*.45+o.son/100*pval(p)*.6+incV+(o.buyb?p.ask*.05:0),incV,inc}}
+  S.modal={type:'tneg',pid:p.id,o:{tot:Math.round(amt||p.ask),pct:0,yrs:1,now:Math.round(amt||p.ask),inst:0,bon:0,son:0,inc:0,buyb:0},tries:0,msg:''}}
+function tnegSplit(o){if(o.tot==null)return;o.pct=cl(o.pct||0,0,80);o.yrs=cl(o.yrs||1,1,7);o.inst=Math.round(o.tot*o.pct/100);o.now=o.tot-o.inst}
+const tnegDisc=y=>Math.pow(.93,((y||1)+1)/2);
+function tnegVal(p,o){tnegSplit(o);const inc=o.inc?S.squad.find(x=>x.id===o.inc):null,incV=inc?pval(inc)*cl(.6+(inc.ovr-S.clubs[p.club].s+6)/30,.4,.95):0;
+  return {v:o.now+o.inst*tnegDisc(o.yrs)+o.bon*.45+o.son/100*pval(p)*.6+incV+(o.buyb?p.ask*.05:0),incV,inc}}
 function tnegGo(){const M=S.modal,p=byId(S.market,M.pid);if(!p){S.modal=null;return}const o=M.o,{v,inc,incV}=tnegVal(p,o);
-  if(S.money<o.now){toast('Trésorerie insuffisante pour le paiement immédiat.');return}if(o.inst>o.now*1.5){M.msg='Le club refuse d’étaler plus de 60 % du montant.';return}
+  if(S.money<o.now){toast('Trésorerie insuffisante pour le paiement immédiat.');return}
   if(inc&&S.squad.length<=15){toast('Effectif trop réduit pour inclure un joueur.');return}
   M.tries++;const need=p.ask*(p.riv!=null?1.04:1),r=v/need;
-  if(r>=1||(r>=.88&&Math.random()<(r-.88)/.12)){p.agreed=o.now;p.deal={...o,incV:Math.round(incV),incN:inc?inc.n:''};S.modal=null;news(`${cname(p.club)} accepte votre offre pour ${p.n} : ${eur(o.now)} tout de suite${o.inst?', '+eur(o.inst)+' dans un an':''}${o.bon?', '+eur(o.bon)+' de bonus':''}${o.son?', '+o.son+' % à la revente':''}${inc?', '+inc.n+' inclus':''}${o.buyb?', clause de rachat':''}. Place au contrat du joueur.`);ctOpen(p,'buy',o.now);return}
+  if(r>=1||(r>=.88&&Math.random()<(r-.88)/.12)){p.agreed=o.now;p.deal={...o,incV:Math.round(incV),incN:inc?inc.n:''};S.modal=null;news(`${cname(p.club)} accepte votre offre pour ${p.n} : ${eur(o.now)} tout de suite${o.inst?', '+eur(o.inst)+(o.yrs>1?' étalés sur '+o.yrs+' ans':' dans un an'):''}${o.bon?', '+eur(o.bon)+' de bonus':''}${o.son?', '+o.son+' % à la revente':''}${inc?', '+inc.n+' inclus':''}${o.buyb?', clause de rachat':''}. Place au contrat du joueur.`);ctOpen(p,'buy',o.now);return}
   if(M.tries>=3){S.market=S.market.filter(x=>x!==p);S.modal=null;news(`${cname(p.club)} rompt les négociations pour ${p.n}.`);toast('Négociations rompues.');return}
   const gap=need-v,cn=rnd(o.now+gap),alt=rnd(o.now+gap*.6);
   M.msg=`${cname(p.club)} refuse. Contre-proposition : ${eur(cn)} immédiatement, ou ${eur(alt)} immédiatement avec ${eur(rnd(gap*.6))} payés dans un an. ${r>=.9?'Vous êtes tout près.':r>=.75?'L’écart reste raisonnable.':'Vous êtes encore loin.'} Encore ${3-M.tries} proposition${3-M.tries>1?'s':''}.`;M.cn=cn}
 // appliqué à la signature du joueur
 function dealApply(p){const d=p.deal;if(!d)return;const X=mxE();delete p.deal;let tot=d.now;
-  if(d.inst){X.pay.push({n:p.n,club:p.from,amt:d.inst,y:S.year+1});tot+=d.inst}
+  if(d.inst){const n=d.yrs||1;for(let i=1;i<=n;i++)X.pay.push({n:p.n,club:p.from,amt:Math.round(d.inst/n),y:S.year+i,k:i+'/'+n});tot+=d.inst}
   if(d.bon)p.bon={amt:d.bon,need:25,club:p.from};if(d.son)p.sellon={club:p.from,pct:d.son};if(d.buyb)p.buyb={club:p.from,amt:rnd(tot*1.6),until:S.year+2};
   if(d.inc){const x=S.squad.find(y=>y.id===d.inc);if(x){S.squad=S.squad.filter(y=>y!==x);delete S.tl[x.id];S.fy.profit+=d.incV-(x.bk||0);S.fy.sale+=d.incV;ytLeft(x,d.incV,p.from);mxDepart(x);news(`${x.n} part à ${cname(p.from)} dans le cadre de l’échange (valorisé ${eur(d.incV)}).`);tot+=d.incV}}
   p.fee=tot;p.bk=tot;mxRecord('buy',tot,p,p.from)}
@@ -1991,12 +1993,15 @@ function mxShortView(){const L=S.market.filter(p=>p.fol);return `<p class="mut">
 function mxNewsView(){const X=mxE(),C=ME();return `<div class="grid"><div class="card"><h3>Transferts conclus</h3>${X.feed.length?X.feed.slice(0,20).map(f=>`<div class="row"><span><span class="mut">${f.d.slice(8)}/${f.d.slice(5,7)}</span> ${esc(f.t)}</span><b>${eur(f.fee)}</b></div>`).join(''):'<span class="mut">Les transferts entre clubs apparaîtront ici pendant les fenêtres.</span>'}</div>
   <div class="card"><h3>Rumeurs</h3>${X.rum.length?X.rum.slice(0,12).map(r=>`<div><span class="mut">${r.d.slice(8)}/${r.d.slice(5,7)} · ${esc(r.md)}</span><br>${esc(r.t)}</div>`).join(''):'<span class="mut">Aucune rumeur pour l’instant.</span>'}
   <h3 style="margin-top:10px">Records</h3><div class="row"><span>Record de ${esc(CO[C.c].n)}</span><b>${X.lrec[C.c]?eur(X.lrec[C.c]):'—'}</b></div><div class="row"><span>Achat record du club</span><b>${X.crec.buy?eur(X.crec.buy):'—'}</b></div><div class="row"><span>Vente record du club</span><b>${X.crec.sell?eur(X.crec.sell):'—'}</b></div>
-  ${X.pay.length||X.son.length||X.sbon.length?`<h3 style="margin-top:10px">Engagements en cours</h3>${X.pay.map(x=>`<div class="row"><span>${esc(x.n)} : paiement à ${esc(cname(x.club))} (juillet ${x.y})</span><b>−${eur(x.amt)}</b></div>`).join('')}${X.son.map(a=>`<div class="row"><span>${esc(a.n)} : ${a.pct} % à la revente</span><b>suivi</b></div>`).join('')}${X.sbon.map(b=>`<div class="row"><span>${esc(b.n)} : bonus attendu</span><b>+${eur(b.amt)}</b></div>`).join('')}`:''}</div></div>`}
+  ${X.pay.length||X.son.length||X.sbon.length?`<h3 style="margin-top:10px">Engagements en cours</h3>${X.pay.map(x=>`<div class="row"><span>${esc(x.n)} : paiement${x.k?' '+x.k:''} à ${esc(cname(x.club))} (juillet ${x.y})</span><b>−${eur(x.amt)}</b></div>`).join('')}${X.son.map(a=>`<div class="row"><span>${esc(a.n)} : ${a.pct} % à la revente</span><b>suivi</b></div>`).join('')}${X.sbon.map(b=>`<div class="row"><span>${esc(b.n)} : bonus attendu</span><b>+${eur(b.amt)}</b></div>`).join('')}`:''}</div></div>`}
 function tnegView(M){const p=byId(S.market,M.pid);if(!p)return null;const o=M.o,{v,inc}=tnegVal(p,o),need=p.ask*(p.riv!=null?1.04:1),r=v/need;
   const fld=(k,lab,step,hint)=>`<label for="tn-${k}">${lab}</label><input type="number" id="tn-${k}" min="0" step="${step}" value="${o[k]}" data-in="ct" data-v="${k}" style="width:100%">${hint?`<div class="mut">${hint}</div>`:''}`;
   return `<div class="dlg"><div class="hd"><h2>Transfert de ${esc(p.n)}</h2><div class="mut">${POSN[p.pos]} · ${p.age} ans · note ${p.ovr} · ${esc(clubTag(p.club))} · prix demandé ${eur(p.ask)}</div></div><div class="bd">
   ${p.riv!=null?`<div class="alert">${esc(cname(p.riv))} est aussi sur le coup : le dossier peut se conclure ailleurs d’ici ${p.rivT} jour${p.rivT>1?'s':''}.</div>`:''}
-  ${fld('now','Paiement immédiat (€)',10000)}${fld('inst','Paiement différé, versé dans un an (€)',10000,'Le club valorise un peu moins l’argent différé (90 %).')}
+  ${fld('tot','Montant total du transfert (€)',10000)}
+  <label for="tn-pct">Part payée plus tard</label><select id="tn-pct" data-in="ct" data-v="pct">${[0,10,20,30,40,50,60,70,80].map(x=>`<option value="${x}" ${o.pct===x?'selected':''}>${x?x+' %':'Rien : tout payer maintenant'}</option>`).join('')}</select>
+  ${o.pct?`<label for="tn-yrs">Étaler cette part sur</label><select id="tn-yrs" data-in="ct" data-v="yrs">${[1,2,3,4,5,6,7].map(y=>`<option value="${y}" ${o.yrs===y?'selected':''}>${y} an${y>1?'s':''} (${y>1?'un versement chaque juillet jusqu’en '+(S.year+y):'versé en juillet '+(S.year+1)})</option>`).join('')}</select>
+  <div class="card tint" style="gap:4px"><div class="row"><span>Maintenant</span><b>${eur(o.now)}</b></div><div class="row"><span>Puis ${o.yrs>1?'chaque année pendant '+o.yrs+' ans':'dans un an'}</span><b>${eur(Math.round(o.inst/o.yrs))}${o.yrs>1?' / an':''}</b></div><div class="mut">Plus vous étalez longtemps, moins le club vendeur valorise l’argent différé (${Math.round(tnegDisc(o.yrs)*100)} % de sa valeur sur ${o.yrs} an${o.yrs>1?'s':''}).</div></div>`:''}
   ${fld('bon','Bonus après 25 titularisations (€)',10000,'Versé seulement si le joueur s’impose. Le club le valorise à environ 45 %.')}
   <label for="tn-son">Pourcentage à la revente laissé au club</label><select id="tn-son" data-in="ct" data-v="son">${[0,5,10,15,20,30].map(x=>`<option value="${x}" ${o.son===x?'selected':''}>${x} %</option>`).join('')}</select>
   <label for="tn-inc">Joueur inclus dans l’échange</label><select id="tn-inc" data-in="ct" data-v="inc"><option value="0">Aucun</option>${S.squad.filter(x=>!x.loan).map(x=>`<option value="${x.id}" ${o.inc===x.id?'selected':''}>${esc(x.n)} (${x.pos}, ${x.ovr}, ${eur(pval(x))})</option>`).join('')}</select>
@@ -2251,7 +2256,7 @@ function modal(){
     h=`<div class="dlg"><div class="hd"><h2>${title} ${esc(p.n)}</h2><div class="mut">${POSN[p.pos]} · ${p.age} ans · note ${p.ovr} · valeur ${eur(pval(p))}${M.fee?` · indemnité convenue ${eur(M.fee)}`:''}</div></div><div class="bd">
     <div class="card tint" style="gap:4px"><b>Demandes de l’agent</b><div class="row"><span>Salaire</span><b>${eur(d.w)} / sem</b></div><div class="row"><span>Durée souhaitée</span><b>${d.y} an${d.y>1?'s':''}</b></div><div class="row"><span>Prime à la signature</span><b>${eur(d.b)}</b></div>${d.rival?'<div class="neg-v">D’autres clubs sont sur le coup : ses exigences sont plus élevées.</div>':''}<div class="mut">Attractivité de votre club : ${Math.round(d.att*100)} / 100 (division, popularité, Europe).${M.mode==='ext'?` Salaire actuel ${eur(p.w)} / sem.`:''}</div></div>
     ${fld('w','Salaire hebdomadaire (€)',50)}
-    <label for="ct-y">Durée du contrat</label><select id="ct-y" data-in="ct" data-v="y">${[1,2,3,4,5].map(y=>`<option value="${y}" ${o.y===y?'selected':''}>${y} an${y>1?'s':''} (jusqu’en ${S.year+y})</option>`).join('')}</select>
+    <label for="ct-y">Durée du contrat</label><select id="ct-y" data-in="ct" data-v="y">${[1,2,3,4,5,6,7].map(y=>`<option value="${y}" ${o.y===y?'selected':''}>${y} an${y>1?'s':''} (jusqu’en ${S.year+y})</option>`).join('')}</select>
     <label for="ct-rp">Rôle promis</label><select id="ct-rp" data-in="ct" data-v="rp">${RPN.map((n,i)=>`<option value="${i}" ${(o.rp||0)===i?'selected':''}>${n}</option>`).join('')}</select><div class="mut">Une promesse de temps de jeu rassure le joueur, mais il deviendra mécontent si elle n’est pas tenue. Rôle attendu à son niveau : ${RPN[expRole(p)].toLowerCase()}.</div>
     ${fld('b','Prime à la signature (€)',1000,'Versée tout de suite. Une prime plus forte fait accepter un salaire plus bas.')}
     ${fld('gb','Prime par but (€)',100,`Environ ${Math.round(expG(p))} buts attendus par saison.`)}
@@ -2317,7 +2322,7 @@ function act(a,v,b){
   else if(a==='loge'){if(S.stad.loges+4<=S.stad.lv[3]*8&&pay(280000,'Travaux et équipements')){S.stad.loges+=4;news('Quatre nouvelles loges VIP sont livrées en Tribune Ouest.')}}
   else if(a==='upB'){const lv=S.buv.lv;if(lv<5&&pay(BUPG[lv+1],'Travaux et équipements')){S.buv.lv++;news(`Le kiosque ${lv+1} ouvre ses volets. Nouveaux produits disponibles.`)}}
   else if(a==='fv')fv=v;else if(a==='yfiche')S.modal={type:'yf',pid:+v};else if(a==='yevc')yevDo(+v);else if(a==='yopen')yOpen();else if(a==='ytour')yTourn(v==='1');
-  else if(a==='mxfol')mxFol(+v);else if(a==='mxobs')mxObs(+v);else if(a==='mxsearch')mxSearch();else if(a==='mxmis')mxMission(+v);else if(a==='tngo')tnegGo();else if(a==='tncn'){S.modal.o.now=S.modal.cn;delete S.modal.cn;tnegGo()}else if(a==='sngo')snegGo();else if(a==='treq')treqDo(+v);
+  else if(a==='mxfol')mxFol(+v);else if(a==='mxobs')mxObs(+v);else if(a==='mxsearch')mxSearch();else if(a==='mxmis')mxMission(+v);else if(a==='tngo')tnegGo();else if(a==='tncn'){S.modal.o.tot=S.modal.cn;S.modal.o.pct=0;S.modal.o.now=S.modal.cn;delete S.modal.cn;tnegGo()}else if(a==='sngo')snegGo();else if(a==='treq')treqDo(+v);
   else if(a==='rsend')resToggle(+v,1);else if(a==='rback')resToggle(+v,0);else if(a==='ryouth')resYouth(+v);else if(a==='rclose')resClose();
   else if(a==='ytpro')ytOffer(+v);else if(a==='ytstag')ytStag(+v);else if(a==='ytacc')ytAccept(+v);else if(a==='ytref'){S.yt.offs=S.yt.offs.filter(o=>o.id!==+v);toast('Offre refusée.')}
   else if(a==='sign'){const o=byId(S.spon.offers,v);if(o){S.spon.active.push({id:o.id,name:o.name,slot:o.slot,amt:o.amt,bonus:o.bonus,left:o.yrs,d:ME().d});S.spon.offers=S.spon.offers.filter(x=>x!==o);news(`Contrat signé avec ${o.name} : ${eur(o.amt)} par saison pendant ${yrsL(o.yrs)}, soit ${eur(o.amt*o.yrs)} au total.`);if(o.slot==='naming'){S.pop=cl(S.pop-3,5,100);news(`Le stade s’appelle désormais ${o.name} Arena. Les supporters regrettent l’ancien nom.`)}}}
@@ -2350,7 +2355,7 @@ document.addEventListener('change',e=>{const el=e.target,k=el.dataset.in;if(!k)r
   if(k==='su-d'){setup.d=+el.value;return}
   if(k==='bidv'){if(x>=0)bids[v]=x;return}
   if(k==='mxf'){const F=mxE().f;F[v]=v==='pos'?el.value:+el.value;render();return}
-  if(k==='ct'){const M=S.modal;if(M&&M.o&&x>=0)M.o[v]=v==='y'?cl(Math.round(x),1,5):Math.round(x);const id=el.id;render();if($(id))$(id).focus();return}
+  if(k==='ct'){const M=S.modal;if(M&&M.o&&x>=0)M.o[v]=v==='y'?cl(Math.round(x),1,7):Math.round(x);const id=el.id;render();if($(id))$(id).focus();return}
   if(k==='bo')S.buv.on[v]=el.checked?1:0;
   else if(k==='red')S.ven.red=el.checked?1:0;else if(k==='dyn')S.ven.dyn=el.checked?1:0;else if(k==='shut')S.ven.shuttle=el.checked?1:0;else if(k==='uref')S.ven.ultra.ref=el.checked?1:0;else if(k==='pyro')S.ven.ultra.pyro=el.checked?1:0;
   else if(k==='maint')S.ven.maint=+el.value;else if(k==='stew')S.ven.stew=+el.value;
