@@ -8155,6 +8155,13 @@ if(typeof V.compo==='function'){const _c=V.compo;V.compo=function(){const h=_c.a
 @media(max-width:1500px){#fitools [data-a=ffont]{display:none}}@media(max-width:1250px){.subbar .kpis .kpi:nth-child(n+3){display:none}}
 .en22{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.en22>div{padding:6px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer;font-size:13px;position:relative}.en22>div.xi{border-color:#c8f04a66;background:#c8f04a0d}.en22 i{display:block;height:4px;border-radius:2px;background:#ffffff1a;margin-top:4px}.en22 i u{display:block;height:100%;border-radius:2px}.en22 small{position:absolute;right:8px;top:6px;color:var(--mut)}`;document.head.appendChild(st)})();
 {const _s=start;start=function(d){const r=_s(d);try{if(S){U22();nat22Fix()}}catch(e){}return r}}
+// ===== lot 23 : promotions d'urgence, amicaux, énergie dans les listes =====
+// effectif trop court au début de la saison : les meilleurs jeunes du centre sont promus
+{const _n=newSeason;newSeason=function(){const r=_n.apply(this,arguments);try{const need=18-S.squad.length;if(need>0&&S.acad&&S.acad.y.length){const L=S.acad.y.slice().sort((a,b)=>b.ovr-a.ovr).slice(0,need),before=S.squad.length;L.forEach(p=>{try{act('prom',p.id)}catch(e){}});const got=S.squad.length-before;if(got>0)news(`Effectif trop court : ${got} jeune(s) du centre de formation promu(s) en équipe première.`)}}catch(e){}return r}}
+// les matchs amicaux coûtent aussi un peu d'énergie
+{const _p=playOurs;playOurs=function(f){let sel=[];try{if(f&&f.comp==='FR')sel=xi().sel.slice()}catch(e){}const r=_p.apply(this,arguments);sel.forEach(p=>{p.en=cl(EN22(p)-10,15,100)});return r}}
+// pastille d'énergie à côté des noms dans les listes de joueurs
+{const _r=render;render=function(){_r.apply(this,arguments);try{const v=$('view');if(!v||!S)return;v.querySelectorAll('.pl21').forEach(el=>{if(el.querySelector('.ep22'))return;const p=S.squad.find(x=>x.id===+el.dataset.v);if(!p)return;const e=Math.round(EN22(p));const s=document.createElement('span');s.className='ep22';s.title='Énergie '+e+' %';s.style.cssText=`display:inline-block;width:26px;height:5px;border-radius:3px;margin-left:6px;vertical-align:middle;background:linear-gradient(90deg,${e<60?'#ff6b6b':e<75?'#f0b43c':'#c8f04a'} ${e}%,#ffffff22 ${e}%)`;el.appendChild(s)})}catch(e){}}}
 
 // ---------- cinématiques animées : petit moteur 3D sur canvas (caméra, stade, foule, joueurs, effets) ----------
 const CN={q:[],cur:null,raf:0,au:null};
