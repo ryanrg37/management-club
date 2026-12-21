@@ -2424,7 +2424,7 @@ const CHEV='<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><
 const LGCOL=['#6a1f33','#1f3f6a','#6a4a1f','#3a2c6a','#1f5a45','#6a5a1f','#1f566a','#5a1f5e'];
 const hsh=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return h};
 const CRC=['#d4142f','#1d5fbf','#178a4a','#e0a21b','#6a35b5','#0f8c8c','#c2410c','#334155','#be185d','#0b6e4f'];
-function crestMini(id,sz=16){const c=S.clubs[id];if(!c)return '';const h=hsh(c.n),a=id===S.me?'#d4142f':CRC[h%CRC.length],b=id===S.me?'#ffffff':CRC[(h>>4)%CRC.length]===a?'#ffffff':CRC[(h>>4)%CRC.length],t=(h>>8)%3;
+function crestMini(id,sz=16){const c=S.clubs[id];if(!c)return '';const h=hsh(c.n),a=id===S.me?'#d4142f':CRC[h%CRC.length],b=id===S.me?'#ffffff':CRC[(h>>>4)%CRC.length]===a?'#ffffff':CRC[(h>>>4)%CRC.length],t=(h>>>8)%3;
   const inner=t===0?`<path d="M8 1.5 14 3.5V8c0 3.6-2.6 5.6-6 6.6Z" fill="${b}"/>`:t===1?`<rect x="2" y="6.5" width="12" height="3" fill="${b}"/>`:`<circle cx="8" cy="8" r="3" fill="${b}"/>`;
   return `<svg class="cm" width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8 15 3V8c0 4.2-3 6.4-7 7.4C4 14.4 1 12.2 1 8V3Z" fill="${a}" stroke="rgba(255,255,255,.55)" stroke-width=".8"/>${inner}</svg>`}
 function nextIn(){const n=nextFix();if(!n)return '';const d=n.i-S.day;return `${esc(cname(n.f.opp))} ${n.f.neutral?'(N)':n.f.home?'(D)':'(E)'} · ${d===0?'aujourd’hui':d===1?'demain':'dans '+d+' jours'}`}
@@ -2987,7 +2987,7 @@ let RCPICK=null;
     S.squad=keep.slice(0,28);const boost=Math.max(0,me.s-lgMean(c,d)-2);S.money=Math.round(S.money*(1+boost*.18)/1e4)*1e4;S.pop=cl(40+boost*3+(d===0?6:0),5,95);
     S.news=S.news.filter(n=>!/^Bienvenue/.test(n.t));news(`Bienvenue au ${rc}, pensionnaire de ${CO[c].d[d][0]} (${CO[c].n}). Le conseil d’administration vous confie les clés du club.`)}}}
 // ----- écussons aux couleurs des clubs -----
-crestMini=function(id,sz=16){const c=S.clubs[id];if(!c)return '';const h=hsh(c.n),col=c.col||(id===S.me?['#d4142f','#ffffff']:[CRC[h%CRC.length],'#ffffff']),a=col[0],b=col[1]===a?'#ffffff':col[1],t=(h>>8)%4;
+crestMini=function(id,sz=16){const c=S.clubs[id];if(!c)return '';const h=hsh(c.n),col=c.col||(id===S.me?['#d4142f','#ffffff']:[CRC[h%CRC.length],'#ffffff']),a=col[0],b=col[1]===a?'#ffffff':col[1],t=(h>>>8)%4;
   const ini=c.n.replace(/^(FC|AC|AS|SC|SV|VfL|VfB|RB|SS|US|CD|CF|SL|OGC|RC|1\.|FK|NK|HNK|KV|KAA|AEK|PAE)\s+/i,'').split(/[\s-]+/).filter(w=>/^[A-ZÀ-ÖØ-ÞŚŁŻŽČŠ]/.test(w)).slice(0,3).map(w=>w[0]).join('')||c.n[0];
   const inner=t===0?`<path d="M8 1.6 14.2 3.6V8c0 3.6-2.7 5.6-6.2 6.6Z" fill="${b}"/>`:t===1?`<rect x="1.5" y="6" width="13" height="3.6" fill="${b}"/>`:t===2?`<path d="M4.5 2.3V13M8 1.4V15M11.5 2.3V13" stroke="${b}" stroke-width="1.6"/>`:`<path d="M1.5 3.5 14.5 13" stroke="${b}" stroke-width="3"/>`;
   return `<svg class="cm" width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><defs><clipPath id="k${id}"><path d="M8 .8 15 3V8c0 4.2-3 6.4-7 7.4C4 14.4 1 12.2 1 8V3Z"/></clipPath></defs><g clip-path="url(#k${id})"><rect width="16" height="16" fill="${a}"/>${inner}</g><path d="M8 .8 15 3V8c0 4.2-3 6.4-7 7.4C4 14.4 1 12.2 1 8V3Z" fill="none" stroke="rgba(255,255,255,.6)" stroke-width=".7"/>${sz>=28?`<text x="8" y="10.4" text-anchor="middle" font-size="${ini.length>2?4.2:5.2}" font-weight="800" font-family="Saira Condensed,sans-serif" fill="${a}" stroke="${b}" stroke-width=".9" paint-order="stroke">${esc(ini)}</text>`:''}</svg>`};
@@ -3007,7 +3007,7 @@ const CSH=[
   'M16 1.5 29.5 9 25 27 16 30.8 7 27 2.5 9Z'                              // écu taillé
 ];
 function crestSvg(name,a,b,sz,me,ov){
-  const h=hsh(name);let sh=me?0:h%CSH.length,pt=(h>>3)%8,em=(h>>6)%3;if(ov){sh=ov.sh%CSH.length;pt=ov.pt%8;em=ov.em%3}const P=CSH[sh],k='q'+(h%1e7)+'_'+sz,big=sz>=28;
+  const h=hsh(name);let sh=me?0:h%CSH.length,pt=(h>>>3)%8,em=(h>>>6)%3;if(ov){sh=ov.sh%CSH.length;pt=ov.pt%8;em=ov.em%3}const P=CSH[sh],k='q'+(h%1e7)+'_'+sz,big=sz>=28;
   const c2=b===a?'#ffffff':b,dark=c=>{const n=parseInt(c.slice(1).padEnd(6,c.slice(1)),16);return ((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11)<140};
   const pats=[
     '',
@@ -3052,9 +3052,9 @@ function stadSpec(id){
   let cap=T&&T[1]?T[1]:Math.round([24000,9000,4500,2500][Math.min(3,c.d||0)]*(.6+(c.s-40)/60)/500)*500;
   cap=Math.max(1500,cap);const nm=T&&T[0]?T[0]:'Stade de '+c.n.replace(/^(FC|AC|AS|SC|SV|VfL|VfB|RB|SS|US|CD|CF|SL|OGC|RC|FK|NK|SK|IF|BK|KV)\s+/,'');
   const bowl=cap>=56000||(cap>=24000&&h%4===0),track=/olimpi|olympi|olímpi|athlet|atletico de|stadio comunale|nemzeti|narodowy|národ|poljud|maksimir|letzigrund|marakana|rajko|partizan/i.test(nm)&&cap>15000;
-  const w=bowl?[.22,.22,.28,.28]:[.2+(h%5)*.012,.2+((h>>3)%5)*.012,.31,.29];const sw=w.reduce((a,b)=>a+b,0);
+  const w=bowl?[.22,.22,.28,.28]:[.2+(h%5)*.012,.2+((h>>>3)%5)*.012,.31,.29];const sw=w.reduce((a,b)=>a+b,0);
   const st=w.map(x=>Math.round(cap*x/sw));
-  const rf=cap>=14000||bowl?[1,1,1,1]:cap>=6000?[h%2,(h>>1)%2,1,1]:[0,0,(h>>2)%2,1];
+  const rf=cap>=14000||bowl?[1,1,1,1]:cap>=6000?[h%2,(h>>>1)%2,1,1]:[0,0,(h>>>2)%2,1];
   return icon({n:nm,cap,col:[col[0],col[1]===col[0]?'#ffffff':col[1]],st,roof:rf,corners:bowl,track,real:!!T,h},c.n,false)}
 
 function s3dModel(P){
