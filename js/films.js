@@ -100,6 +100,8 @@ const FMCH=[[130.8,196,261.6,329.6],[98,196,246.9,293.7],[110,220,261.6,329.6],[
 function fmNote2(f,g,len,type,cut){const C=CNA.ctx,t=C.currentTime,o=C.createOscillator(),q=C.createBiquadFilter(),v=C.createGain();o.type=type;o.frequency.value=f;q.type='lowpass';q.frequency.value=cut;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+Math.min(.5,len*.25));v.gain.linearRampToValueAtTime(0,t+len);o.connect(q);q.connect(v);v.connect(CNA.bus());o.start(t);o.stop(t+len+.05)}
 function fmMusic(b,n){if(!CNA.ctx||!CNA.on())return;const c=FMCH[b%4],end=b>=n-1,L=end?FMBAR*1.6:FMBAR*1.15,ch=end?FMCH[0]:c,lift=Math.min(1,.55+b/n*.6);ch.slice(1).forEach(f=>[.997,1.004].forEach(d=>fmNote2(f*d,.016*lift,L,'sawtooth',850+700*lift)));fmNote2(ch[0]/(ch[0]>120?2:1),.09*lift,L,'sine',400);if(b>1)CNA.noise(90,.8,.16*lift,.7);if(b>=4&&!end)fmNote2(ch[1+b%3]*2,.022*lift,FMBAR*.9,'triangle',2400)}
 // ----- lecteur -----
+// dans la version de test hébergée, le téléchargement passe par la page hôte ; ailleurs, par le navigateur
+try{window.claude?.use?.('downloads').then(d=>{FM.dl=d}).catch(()=>{})}catch(e){}
 // les commandes s'effacent après quelques secondes de lecture ; les textes remontent tant qu'elles sont affichées
 const fmWake=()=>{FM.wk=performance.now();const o=$('film');if(o)o.classList.remove('quiet')};
 const fmLen=F=>F.shots.reduce((a,s)=>a+s.len,0);
@@ -133,6 +135,7 @@ function fmDo(a){if(a==='end')fmClose();
   else if(a==='back'){const p=$('fmp');if(p)p.remove();const u=document.querySelector('#film .fm-ui');if(u)u.hidden=false;FM.cv.style.cssText='';fmStart()}
   else if(a==='r169'||a==='r916')fmRec(a==='r916'?[720,1280]:[1280,720]);
   else if(a==='share'&&FM.file)navigator.share({files:[FM.file],title:FM.F.title}).catch(()=>{});
+  else if(a==='dl'&&FM.url&&FM.dl){FM.dl.save({filename:FM.file.name,data:FM.file}).catch(e=>{console.warn(e);toast('Téléchargement annulé ou refusé.')})}
   else if(a==='dl'&&FM.url){const l=document.createElement('a');l.href=FM.url;l.download=FM.file.name;document.body.appendChild(l);l.click();l.remove()}}
 function fmPanel(h){let p=$('fmp');if(!p){p=document.createElement('div');p.id='fmp';$('film').appendChild(p)}p.innerHTML=`<div class="fm-p">${h}</div>`;const u=document.querySelector('#film .fm-ui');if(u)u.hidden=true;const b=p.querySelector('button');b&&b.focus()}
 // ----- enregistrement -----
